@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Amaan</string>
+    <string name="tagline">Calm, fair screen time for the whole family.</string>
+
+    <!-- Welcome -->
+    <string name="welcome_title">Whose phone is this?</string>
+    <string name="role_parent">Parent\'s phone</string>
+    <string name="role_parent_desc">Control your children\'s phones: lock, unlock and set time limits.</string>
+    <string name="role_child">Child\'s phone</string>
+    <string name="role_child_desc">Set it up once. Parents then control it from their own phone.</string>
+    <string name="welcome_note">Install Amaan on both phones. No account, no subscription, no server.</string>
+
+    <!-- Child setup -->
+    <string name="setup_title">Set up the child\'s phone</string>
+    <string name="setup_name_label">Child\'s name</string>
+    <string name="setup_pin_label">Parent PIN (4–8 digits)</string>
+    <string name="setup_pin_confirm">Confirm PIN</string>
+    <string name="setup_pin_hint">Only parents should know this PIN. It unlocks the phone and protects these settings.</string>
+    <string name="setup_pin_mismatch">The PINs don\'t match</string>
+    <string name="setup_pin_short">The PIN must be 4 to 8 digits</string>
+    <string name="setup_continue">Continue</string>
+    <string name="back">Back</string>
+
+    <!-- PIN gate -->
+    <string name="pin_gate_title">Parents only</string>
+    <string name="pin_gate_desc">Enter the parent PIN to open the settings.</string>
+    <string name="pin_wrong">Wrong PIN</string>
+    <string name="pin_locked_out">Too many attempts. Try again in a minute.</string>
+    <string name="open">Open</string>
+
+    <!-- Child dashboard -->
+    <string name="child_protected">This phone is protected</string>
+    <string name="child_not_ready">Finish the steps below to turn protection on</string>
+    <string name="step_permissions">1. Permissions</string>
+    <string name="perm_overlay">Display over other apps</string>
+    <string name="perm_overlay_desc">Needed to show the lock screen.</string>
+    <string name="perm_usage">Usage access</string>
+    <string name="perm_usage_desc">Needed to measure screen time and block apps.</string>
+    <string name="perm_admin">Device admin</string>
+    <string name="perm_admin_desc">Makes it harder to uninstall Amaan.</string>
+    <string name="perm_notif">Notifications</string>
+    <string name="perm_notif_desc">Warns the child before time runs out.</string>
+    <string name="perm_battery">Run in the background</string>
+    <string name="perm_battery_desc">Stops the system from closing Amaan.</string>
+    <string name="grant">Allow</string>
+    <string name="step_pair">2. Link with the parent\'s phone</string>
+    <string name="pair_desc">On the parent\'s phone open Amaan → Add child, then enter this code. Both phones must be on the same Wi-Fi.</string>
+    <string name="pair_code">Linking code</string>
+    <string name="pair_new_code">New code</string>
+    <string name="linked_parents">Linked parent phones: %1$d</string>
+    <string name="step_owner">3. Maximum protection (optional)</string>
+    <string name="owner_active">On: Amaan can\'t be uninstalled, and safe mode and factory reset are blocked.</string>
+    <string name="owner_inactive_desc">Makes Amaan impossible to remove without the parent PIN. It needs a computer, once:</string>
+    <string name="owner_steps">1) On the child\'s phone: Settings → About phone → tap \"Build number\" 7 times, then turn on \"USB debugging\" in Developer options.\n2) Temporarily remove all accounts (Google etc.) from the phone.\n3) Connect the phone to a computer and run:</string>
+    <string name="owner_after">4) Add the accounts back. Done.</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="step_remote">Control from outside the home (optional)</string>
+    <string name="remote_desc">To control this phone when you\'re away, install the free Tailscale app on both phones and sign in with the same account. Then add this phone\'s 100.x.x.x address in the parent\'s app.</string>
+    <string name="addresses">This phone\'s addresses</string>
+    <string name="settings_section">Settings</string>
+    <string name="device_name">Name</string>
+    <string name="change_pin">Change PIN</string>
+    <string name="new_pin">New PIN</string>
+    <string name="leave_child">Remove protection and leave child mode</string>
+    <string name="leave_confirm_title">Remove protection?</string>
+    <string name="leave_confirm_desc">The parent\'s phone will no longer be able to control this phone.</string>
+    <string name="cancel">Cancel</string>
+    <string name="confirm">Confirm</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved</string>
+    <string name="close_settings">Close</string>
+
+    <!-- Lock screen (overlay) -->
+    <string name="lock_title">Time for a break</string>
+    <string name="lock_reason_manual">Your parents have locked the phone.</string>
+    <string name="lock_reason_limit">You\'ve used all of today\'s screen time.</string>
+    <string name="lock_reason_bedtime">It\'s bedtime. See you in the morning!</string>
+    <string name="lock_parent_unlock">Parent? Unlock with PIN</string>
+    <string name="lock_pin_hint">Parent PIN</string>
+    <string name="lock_open">Unlock</string>
+    <string name="lock_call">Phone call</string>
+    <string name="blocked_app_toast">Your parents have blocked this app</string>
+
+    <!-- Notifications -->
+    <string name="channel_guard">Protection</string>
+    <string name="channel_alerts">Alerts</string>
+    <string name="notif_guard_title">Amaan protection is on</string>
+    <string name="notif_guard_text">Screen time on this phone is managed by your parents.</string>
+    <string name="notif_remaining">%1$d min of screen time left today</string>
+    <string name="warn_title">Screen time is almost over</string>
+    <string name="warn_text">%1$d minutes left today</string>
+    <string name="admin_disable_warning">Turning this off weakens parental protection. Your parents will see it.</string>
+
+    <!-- Parent -->
+    <string name="parent_title">My children</string>
+    <string name="parent_empty">No children linked yet</string>
+    <string name="parent_empty_desc">Install Amaan on your child\'s phone and choose \"Child\'s phone\". Then tap \"Add child\" here.</string>
+    <string name="add_child">Add child</string>
+    <string name="add_title">Link a child\'s phone</string>
+    <string name="add_searching">Looking for children\'s phones on this Wi-Fi…</string>
+    <string name="add_found">Phones found</string>
+    <string name="add_none_found">Nothing found yet. Make sure both phones are on the same Wi-Fi and Amaan is set up on the child\'s phone.</string>
+    <string name="add_manual">Or enter the address manually</string>
+    <string name="add_address">Address (for example 192.168.1.20)</string>
+    <string name="add_code">Linking code from the child\'s phone</string>
+    <string name="add_link">Link</string>
+    <string name="add_error_code">Wrong code. Enter the 6 digits shown now on the child\'s phone (Amaan → Link with the parent\'s phone). The code changes after every successful link.</string>
+    <string name="add_error_conn">Couldn\'t reach the phone. Make sure both phones are on the same network.</string>
+    <string name="add_error_used">This code was already used. Enter the new code now showing on the child\'s phone.</string>
+    <string name="add_error_busy">Too many tries. Wait a minute, then try with the new code.</string>
+    <string name="add_selected">Selected: %1$s</string>
+    <string name="status_offline">Not reachable</string>
+    <string name="status_locked">Locked</string>
+    <string name="status_unlocked">Unlocked</string>
+    <string name="used_today">Used today</string>
+    <string name="remaining">Remaining</string>
+    <string name="unlimited">Unlimited</string>
+    <string name="minutes_fmt">%1$d min</string>
+    <string name="hm_fmt">%1$dh %2$dm</string>
+    <string name="lock_now">Lock now</string>
+    <string name="unlock_now">Unlock</string>
+    <string name="unlock_hint">Unlocking also pauses bedtime and the daily limit for 1 hour.</string>
+    <string name="bonus_title">Extra time for today</string>
+    <string name="daily_limit">Daily screen time</string>
+    <string name="no_limit">No limit</string>
+    <string name="bedtime">Bedtime</string>
+    <string name="bedtime_from">From</string>
+    <string name="bedtime_to">To</string>
+    <string name="blocked_apps">Blocked apps</string>
+    <string name="blocked_none">No apps blocked</string>
+    <string name="blocked_count">%1$d apps blocked</string>
+    <string name="choose_apps">Choose apps</string>
+    <string name="top_apps">Most used today</string>
+    <string name="no_usage">No usage yet today</string>
+    <string name="connection">Connection</string>
+    <string name="addresses_edit">Addresses, one per line. Add the Tailscale address (100.x.x.x) to control the phone from outside the home.</string>
+    <string name="remove_child">Remove this child</string>
+    <string name="remove_child_desc">This phone will stop controlling it. To link again, you\'ll need a new code from the child\'s phone.</string>
+    <string name="reason_manual">Locked by you</string>
+    <string name="reason_limit">Daily time used up</string>
+    <string name="reason_bedtime">Bedtime</string>
+    <string name="battery_fmt">Battery %1$d%%</string>
+    <string name="warn_perms">Some permissions are turned off on the child\'s phone, so protection may not work.</string>
+    <string name="warn_admin">Device admin is off on the child\'s phone.</string>
+    <string name="max_protection_on">Maximum protection on</string>
+    <string name="change_mode">Switch mode</string>
+    <string name="change_mode_desc">Go back to the start screen? Linked children stay saved.</string>
+    <string name="done">Done ✓</string>
+    <string name="failed">Couldn\'t reach the phone</string>
+    <string name="last_seen">Last update: %1$s</string>
+    <string name="parent_default_name">Parent</string>
+    <string name="update_available">Update available: version %1$s</string>
+    <string name="update_now">Update now</string>
+    <string name="update_failed">The update didn\'t finish. Check the internet connection and try again.</string>
+    <string name="update_child_hint">Ask your parents to open Amaan and update it.</string>
+</resources>

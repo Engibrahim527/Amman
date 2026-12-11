@@ -1,0 +1,7 @@
+-keepattributes *Annotation*, InnerClasses
+-keep,includedescriptorclasses class app.amaan.family.**$$serializer { *; }
+-keepclassmembers class app.amaan.family.** { *** Companion; }
+-keepclasseswithmembers class app.amaan.family.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep class app.amaan.family.child.AdminReceiver
+-dontwarn fi.iki.elonen.**
+-keep class app.amaan.family.core.InstallReceiver

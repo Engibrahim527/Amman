@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone-to-phone traffic goes over plain HTTP on the local network / Tailscale,
+     but every request and response body is encrypted with AES-GCM (see core/Crypto.kt). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
