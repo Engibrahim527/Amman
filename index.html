@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أمان: رقابة أبوية مجانية</title>
+<style>
+  :root { --brand:#0F766E; --dark:#0B3B3A; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; background:#F7FAF9; color:#1a2b2a; line-height:1.7; }
+  header { background:linear-gradient(160deg,var(--dark),var(--brand)); color:#fff; text-align:center; padding:48px 20px 56px; }
+  .logo { font-size:56px; }
+  h1 { margin:8px 0 4px; font-size:40px; }
+  header p { margin:0 auto; max-width:520px; opacity:.9; font-size:18px; }
+  .btn { display:inline-block; margin-top:24px; background:#fff; color:var(--dark); font-weight:700; font-size:20px;
+         padding:14px 34px; border-radius:40px; text-decoration:none; }
+  .ver { margin-top:10px; font-size:14px; opacity:.8; }
+  main { max-width:720px; margin:0 auto; padding:24px 20px 48px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .card { background:#EFF5F3; border-radius:18px; padding:16px; }
+  .card b { display:block; font-size:17px; }
+  h2 { color:var(--dark); margin-top:32px; }
+  ol li { margin-bottom:6px; }
+  footer { text-align:center; color:#6b7c7a; font-size:14px; padding:20px; }
+  a { color:var(--brand); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🛡️</div>
+  <h1>أمان</h1>
+  <p>وقت شاشة هادئ وعادل لكل العائلة. تحكّم بموبايل طفلك من موبايلك، مجاناً وبدون حساب أو اشتراك.</p>
+  <a class="btn" href="update/Amaan.apk" download>⬇ تنزيل التطبيق</a>
+  <div class="ver" id="ver">لأندرويد 8.0 فما فوق</div>
+</header>
+<main>
+  <div class="grid">
+    <div class="card"><b>🔒 قفل وفتح فوري</b>من موبايل الأهل بضغطة واحدة</div>
+    <div class="card"><b>⏱️ وقت يومي محدد</b>ووقت إضافي لليوم فقط</div>
+    <div class="card"><b>🌙 وقت النوم</b>يُقفل الموبايل تلقائياً</div>
+    <div class="card"><b>🚫 حظر تطبيقات</b>اختر ما تريد حظره</div>
+    <div class="card"><b>📊 تقرير الاستخدام</b>الوقت والتطبيقات الأكثر استخداماً</div>
+    <div class="card"><b>📞 الاتصال مسموح دائماً</b>حتى والموبايل مقفول</div>
+  </div>
+
+  <h2>طريقة الاستخدام</h2>
+  <ol>
+    <li>ثبّت أمان على <b>الموبايلين</b>: موبايل الأهل وموبايل الطفل.</li>
+    <li>على موبايل الطفل اختر <b>"موبايل الطفل"</b>، واكتب اسمه ورمزاً سرياً للأهل، ثم اسمح بالأذونات.</li>
+    <li>على موبايلك اختر <b>"موبايل الأب أو الأم"</b> ← <b>إضافة طفل</b>، ثم أدخل رمز الربط الظاهر على موبايل الطفل.</li>
+  </ol>
+  <p>التحديثات تصل تلقائياً من داخل التطبيق. الكود مفتوح المصدر على
+    <a href="https://github.com/Engibrahim527/Amman">GitHub</a>.</p>
+</main>
+<footer>أمان: مجاني ومفتوح المصدر</footer>
+<script>
+  fetch('update/latest.json', {cache:'no-store'}).then(r => r.json())
+    .then(m => document.getElementById('ver').textContent = 'الإصدار ' + m.version + ' · لأندرويد 8.0 فما فوق')
+    .catch(() => {});
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Updates come from the GitHub repository's "Releases" page.
+ * Updates come from the project's GitHub Pages site (update/latest.json) or its "Releases" page.
  * - Phones where Amaan is Device Owner (maximum protection) update silently.
  * - Other phones show "Update available" and Android asks once to confirm.
  * Android only accepts an update signed with the same key as the installed app,
@@ -29,6 +29,15 @@ object Updater {
     private data class Asset(val name: String, val browser_download_url: String)
 
     data class Update(val version: String, val url: String, val notes: String)
+
+    /** update/latest.json on the repository's GitHub Pages site. */
+    @Serializable
+    private data class PagesManifest(val version: String, val url: String, val notes: String = "")
+
+    private fun pagesManifestUrl(): String {
+        val (owner, repo) = BuildConfig.UPDATE_REPO.split('/', limit = 2)
+        return "https://${owner.lowercase()}.github.io/$repo/update/latest.json"
+    }
 
     val enabled get() = BuildConfig.UPDATE_REPO.contains('/')
 
@@ -52,22 +61,38 @@ object Updater {
             setRequestProperty("Accept", "application/vnd.github+json")
         }
 
-    /** Returns the newer version if there is one, otherwise null. */
+    /**
+     * Returns the newest version if it is newer than this one, otherwise null.
+     * Two sources: the GitHub Pages site (update/latest.json) and GitHub Releases.
+     */
     suspend fun check(): Update? = withContext(Dispatchers.IO) {
         if (!enabled) return@withContext null
-        runCatching {
-            val c = open("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest")
-            try {
-                if (c.responseCode != 200) return@runCatching null
-                val rel = Prefs.json.decodeFromString<Release>(c.inputStream.bufferedReader().use { it.readText() })
-                val apk = rel.assets.firstOrNull { it.name.endsWith(".apk") } ?: return@runCatching null
-                if (!isNewer(rel.tag_name, BuildConfig.VERSION_NAME)) return@runCatching null
-                Update(rel.tag_name.trimStart('v'), apk.browser_download_url, rel.body.orEmpty())
-            } finally {
-                c.disconnect()
-            }
-        }.getOrNull()
+        listOfNotNull(fromPages(), fromReleases())
+            .filter { isNewer(it.version, BuildConfig.VERSION_NAME) }
+            .reduceOrNull { a, b -> if (isNewer(b.version, a.version)) b else a }
     }
+
+    private fun get(url: String): String? = runCatching {
+        val c = open(url)
+        try {
+            if (c.responseCode != 200) null else c.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            c.disconnect()
+        }
+    }.getOrNull()
+
+    private fun fromPages(): Update? = runCatching {
+        val m = Prefs.json.decodeFromString<PagesManifest>(get(pagesManifestUrl()) ?: return null)
+        if (!m.url.startsWith("https://")) return null
+        Update(m.version.trimStart('v'), m.url, m.notes)
+    }.getOrNull()
+
+    private fun fromReleases(): Update? = runCatching {
+        val body = get("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest") ?: return null
+        val rel = Prefs.json.decodeFromString<Release>(body)
+        val apk = rel.assets.firstOrNull { it.name.endsWith(".apk") } ?: return null
+        Update(rel.tag_name.trimStart('v'), apk.browser_download_url, rel.body.orEmpty())
+    }.getOrNull()
 
     suspend fun download(ctx: Context, u: Update, onProgress: (Float) -> Unit = {}): File =
         withContext(Dispatchers.IO) {
