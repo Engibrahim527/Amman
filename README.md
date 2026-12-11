@@ -91,12 +91,13 @@ app/src/main/java/app/amaan/family/
   أول مرة يطلب Android السماح لأمان بـ "تثبيت تطبيقات غير معروفة".
 
 ### نشر إصدار جديد (للمطوّر)
+ارفع رقم الإصدار في `app/build.gradle.kts`:
+```kotlin
+versionCode = System.getenv("AMAAN_VERSION_CODE")?.toInt() ?: 10003   // يزيد دائماً
+versionName = System.getenv("AMAAN_VERSION_NAME") ?: "1.0.3"
 ```
-git tag v1.0.3
-git push origin v1.0.3
-```
-بعدها يقوم GitHub Actions بالباقي: يشغّل الاختبارات، ويبني ملف APK موقّعاً، وينشره في Releases، فيصل لكل المستخدمين.
-رقم الإصدار يُؤخذ من اسم الـ tag، ويجب أن يكون دائماً أكبر من السابق.
+ثم ارفع التعديل (push) إلى `main`. يلاحظ GitHub Actions أن الرقم جديد، فيشغّل الاختبارات،
+ويبني ملف APK موقّعاً، وينشره في Releases باسم `v1.0.3`، فيصل لكل المستخدمين.
 
 ### الأسرار المطلوبة في GitHub (مرة واحدة)
 ‏Settings ← Secrets and variables ← Actions ← New repository secret:
