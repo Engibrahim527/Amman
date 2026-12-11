@@ -99,9 +99,9 @@
     <string name="parent_empty_desc">Install Amaan on your child\'s phone and choose \"Child\'s phone\". Then tap \"Add child\" here.</string>
     <string name="add_child">Add child</string>
     <string name="add_title">Link a child\'s phone</string>
-    <string name="add_searching">Looking for children\'s phones on this Wi-Fi…</string>
+    <string name="add_searching">Looking for the child\'s phone on this Wi-Fi…</string>
     <string name="add_found">Phones found</string>
-    <string name="add_none_found">Nothing found yet. Make sure both phones are on the same Wi-Fi and Amaan is set up on the child\'s phone.</string>
+    <string name="add_none_found">Make sure both phones are on the same Wi-Fi and Amaan is set up on the child\'s phone (after reinstalling, set it up again).</string>
     <string name="add_manual">Or enter the address manually</string>
     <string name="add_address">Address (for example 192.168.1.20)</string>
     <string name="add_code">Linking code from the child\'s phone</string>
@@ -155,4 +155,7 @@
     <string name="update_now">Update now</string>
     <string name="update_failed">The update didn\'t finish. Check the internet connection and try again.</string>
     <string name="update_child_hint">Ask your parents to open Amaan and update it.</string>
+    <string name="add_pick">Child\'s phone</string>
+    <string name="add_not_found_link">Child\'s phone not showing?</string>
+    <string name="add_manual_help">Type the address shown on the child\'s phone in Amaan → "This phone\'s addresses".</string>
 </resources>

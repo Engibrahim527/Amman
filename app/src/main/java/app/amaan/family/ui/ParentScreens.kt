@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Lock
@@ -250,16 +251,22 @@ private fun StateChip(icon: androidx.compose.ui.graphics.vector.ImageVector, tex
 fun AddChildScreen(onBack: () -> Unit, onLinked: (String) -> Unit) {
     val ctx = LocalContext.current
     val found = remember { mutableStateListOf<FoundChild>() }
+    var selected by remember { mutableStateOf<FoundChild?>(null) }
     DisposableEffect(Unit) {
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
         val d = Discovery(ctx) { list ->
-            android.os.Handler(android.os.Looper.getMainLooper()).post { found.clear(); found.addAll(list) }
+            main.post {
+                found.clear(); found.addAll(list)
+                if (selected !in list) selected = null
+                if (list.size == 1) selected = list.first() // only one phone: choose it automatically
+            }
         }
         d.start()
         onDispose { d.stop() }
     }
-    var selected by remember { mutableStateOf<FoundChild?>(null) }
-    var manual by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
+    var showManual by rememberSaveable { mutableStateOf(false) }
+    var manual by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -268,6 +275,14 @@ fun AddChildScreen(onBack: () -> Unit, onLinked: (String) -> Unit) {
     val errBusy = stringResource(R.string.add_error_busy)
     val errUsed = stringResource(R.string.add_error_used)
     val session = rememberSaveable { Crypto.newId() }
+
+    // Which phones to try: the chosen one, else the typed address, else every phone found
+    // (the code only matches one of them).
+    val targets: List<Pair<String, Int>> = when {
+        selected != null -> listOf(selected!!.host to selected!!.port)
+        showManual && manual.isNotBlank() -> listOf(manual.trim() to Proto.PORT)
+        else -> found.map { it.host to it.port }
+    }
 
     Scaffold(topBar = {
         TopAppBar(
@@ -280,74 +295,95 @@ fun AddChildScreen(onBack: () -> Unit, onLinked: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             SectionCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Wifi, null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.add_searching), modifier = Modifier.weight(1f))
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                }
-                if (found.isEmpty()) Text(stringResource(R.string.add_none_found),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                found.forEach { f ->
-                    val isSel = selected == f
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth().clickable { selected = f; manual = "" }
-                    ) {
-                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.PhoneAndroid, null)
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text(f.name, fontWeight = FontWeight.Bold)
-                                Text(f.host, style = MaterialTheme.typography.bodySmall)
+                if (found.isEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Wifi, null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.add_searching), modifier = Modifier.weight(1f))
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    }
+                    Text(stringResource(R.string.add_none_found), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Text(stringResource(R.string.add_pick), style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold)
+                    found.forEach { f ->
+                        val isSel = selected == f
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isSel) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth().clickable { selected = if (isSel) null else f; error = null }
+                        ) {
+                            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.PhoneAndroid, null)
+                                Spacer(Modifier.width(10.dp))
+                                Text(f.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.weight(1f))
+                                if (isSel) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
                 }
             }
-            OutlinedTextField(
-                value = manual, onValueChange = { manual = it.trim(); if (it.isNotBlank()) selected = null },
-                label = { Text(stringResource(R.string.add_address)) },
-                supportingText = { Text(stringResource(R.string.add_manual)) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-            )
+
             OutlinedTextField(
                 value = code, onValueChange = { v -> code = Crypto.asciiDigits(v).take(6); error = null },
                 label = { Text(stringResource(R.string.add_code)) },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
+                textStyle = MaterialTheme.typography.headlineSmall.copy(
+                    letterSpacing = androidx.compose.ui.unit.TextUnit(6f, androidx.compose.ui.unit.TextUnitType.Sp)),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
             )
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            val host = selected?.host ?: manual
+
             Button(
-                enabled = !busy && host.isNotBlank() && code.length == 6,
+                enabled = !busy && code.length == 6 && targets.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 onClick = {
                     busy = true; error = null
-                    val port = selected?.port ?: Proto.PORT
                     scope.launch {
-                        runCatching { ParentClient.pair(host, port, code, session) }
-                            .onSuccess { r ->
-                                if (r.ok) {
-                                    val existing = Prefs.children.firstOrNull { it.id == r.childId }
-                                    val hosts = (listOf(host) + (existing?.hosts ?: emptyList())).distinct()
-                                    Prefs.saveChild(ChildDevice(r.childId, r.name, hosts, port, r.keyId, r.secret))
-                                    onLinked(r.childId)
-                                } else error = when (r.error) {
-                                    "busy" -> errBusy
-                                    "used" -> errUsed
-                                    else -> errCode
-                                }
+                        var answer: String? = null // most useful error seen
+                        for ((host, port) in targets) {
+                            val r = runCatching { ParentClient.pair(host, port, code, session) }.getOrNull()
+                            if (r == null) { if (answer == null) answer = "conn"; continue }
+                            if (r.ok) {
+                                val existing = Prefs.children.firstOrNull { it.id == r.childId }
+                                val hosts = (listOf(host) + (existing?.hosts ?: emptyList())).distinct()
+                                Prefs.saveChild(ChildDevice(r.childId, r.name, hosts, port, r.keyId, r.secret))
+                                busy = false
+                                onLinked(r.childId)
+                                return@launch
                             }
-                            .onFailure { error = errConn }
+                            if (answer == null || answer == "conn" || r.error == "busy") answer = r.error
+                        }
+                        error = when (answer) {
+                            "busy" -> errBusy
+                            "used" -> errUsed
+                            "conn" -> errConn
+                            else -> errCode
+                        }
                         busy = false
                     }
                 }
             ) {
                 if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
                 else Text(stringResource(R.string.add_link))
+            }
+
+            // Rare case: the phone can't be found automatically.
+            TextButton(onClick = { showManual = !showManual }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(stringResource(R.string.add_not_found_link))
+            }
+            if (showManual) {
+                Text(stringResource(R.string.add_manual_help), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(
+                    value = manual, onValueChange = { manual = it.trim(); selected = null; error = null },
+                    label = { Text(stringResource(R.string.add_address)) },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                )
             }
         }
     }

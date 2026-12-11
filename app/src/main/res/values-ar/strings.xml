@@ -92,9 +92,9 @@
     <string name="parent_empty_desc">ثبّت أمان على موبايل طفلك واختر \"موبايل الطفل\"، ثم اضغط \"إضافة طفل\" هنا.</string>
     <string name="add_child">إضافة طفل</string>
     <string name="add_title">ربط موبايل طفل</string>
-    <string name="add_searching">جاري البحث عن موبايلات الأطفال على هذه الشبكة…</string>
+    <string name="add_searching">جاري البحث عن موبايل الطفل على هذه الشبكة…</string>
     <string name="add_found">الموبايلات التي وُجدت</string>
-    <string name="add_none_found">لم يُعثر على شيء بعد. تأكد أن الموبايلين على نفس الـ Wi-Fi وأن أمان مجهّز على موبايل الطفل.</string>
+    <string name="add_none_found">تأكد أن الموبايلين على نفس الـ Wi-Fi، وأن أمان مجهّز على موبايل الطفل (بعد إعادة التثبيت يجب تجهيزه من جديد).</string>
     <string name="add_manual">أو أدخل العنوان يدوياً</string>
     <string name="add_address">العنوان (مثال 192.168.1.20)</string>
     <string name="add_code">رمز الربط من موبايل الطفل</string>
@@ -148,4 +148,7 @@
     <string name="update_now">حدّث الآن</string>
     <string name="update_failed">لم يكتمل التحديث. تأكد من الإنترنت وحاول مرة أخرى.</string>
     <string name="update_child_hint">اطلب من أهلك فتح أمان وتحديثه.</string>
+    <string name="add_pick">موبايل الطفل</string>
+    <string name="add_not_found_link">لم يظهر موبايل الطفل؟</string>
+    <string name="add_manual_help">اكتب العنوان الظاهر على موبايل الطفل في أمان ← "عناوين هذا الموبايل".</string>
 </resources>

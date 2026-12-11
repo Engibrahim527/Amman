@@ -58,3 +58,7 @@ data class PairResp(
     val keyId: String = "",
     val secret: String = "",
 )
+
+/** Public "I'm an Amaan child phone" answer, used when scanning the home Wi-Fi. No secrets. */
+@Serializable
+data class Hello(val app: String = "amaan", val id: String, val name: String)

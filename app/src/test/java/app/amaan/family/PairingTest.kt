@@ -75,4 +75,13 @@ class PairingTest {
         val wrong = ((Prefs.pairCode.toInt() + 1) % 1_000_000).toString().padStart(6, '1')
         assertEquals("code", ParentClient.pair("127.0.0.1", Proto.PORT, wrong, "x").error)
     }
+
+    /** The parent finds the child by asking each Wi-Fi address "are you Amaan?". */
+    @Test fun helloIdentifiesChildPhone() {
+        val c = java.net.URL("http://127.0.0.1:${Proto.PORT}/hello").openConnection() as java.net.HttpURLConnection
+        val h = Prefs.json.decodeFromString<app.amaan.family.core.Hello>(c.inputStream.bufferedReader().readText())
+        assertEquals("amaan", h.app)
+        assertEquals("مرتضى", h.name)
+        assertEquals(Prefs.childId, h.id)
+    }
 }

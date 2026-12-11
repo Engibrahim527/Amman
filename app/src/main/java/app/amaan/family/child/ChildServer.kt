@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import app.amaan.family.core.Command
 import app.amaan.family.core.Crypto
+import app.amaan.family.core.Hello
 import app.amaan.family.core.PairReq
 import app.amaan.family.core.PairResp
 import app.amaan.family.core.PairedParent
@@ -39,7 +40,9 @@ class ChildServer(
     private var lastPair: LastPair? = null
 
     override fun serve(session: IHTTPSession): Response = try {
-        if (session.method != Method.POST) text(Response.Status.NOT_FOUND, "")
+        if (session.method == Method.GET && session.uri == "/hello")
+            jsonResp(Hello(id = Prefs.childId, name = Prefs.deviceName))
+        else if (session.method != Method.POST) text(Response.Status.NOT_FOUND, "")
         else {
             val files = HashMap<String, String>()
             session.parseBody(files)
