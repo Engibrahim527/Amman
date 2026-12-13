@@ -51,6 +51,7 @@ class GuardService : Service() {
     private var nsdListener: NsdManager.RegistrationListener? = null
     private var lastNotifText = ""
     private var lastReason = LockReason.NONE
+    private var lastBlocked: Set<String>? = null
     private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -101,6 +102,10 @@ class GuardService : Service() {
             lastUsageAt = now
         }
         val r = Prefs.rules
+        if (r.blockedApps != lastBlocked) { // parent changed the list: hide / bring back apps
+            lastBlocked = r.blockedApps
+            withContext(Dispatchers.Default) { DeviceOwner.syncHiddenApps(this@GuardService, r.blockedApps) }
+        }
         val reason = ChildCore.evaluate(r, usedMin, now)
         val current = if (usageOk) withContext(Dispatchers.Default) { fg.update() } else null
 

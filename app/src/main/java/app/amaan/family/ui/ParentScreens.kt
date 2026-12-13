@@ -511,6 +511,10 @@ fun ChildControlScreen(initial: ChildDevice, onBack: () -> Unit) {
                         }
                         FilledTonalButton(onClick = { showApps = true }) { Text(stringResource(R.string.choose_apps)) }
                     }
+                    Text(
+                        stringResource(if (s.deviceOwner) R.string.blocked_hidden_note else R.string.blocked_close_note),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
                 // ---- Most used apps

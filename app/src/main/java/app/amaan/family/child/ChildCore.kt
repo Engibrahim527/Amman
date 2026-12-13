@@ -98,8 +98,10 @@ object ChildCore {
         val pm = ctx.packageManager
         val ignored = UsageReader.ignoredPackages(ctx)
         val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        return pm.queryIntentActivities(i, 0)
-            .map { it.activityInfo.packageName }
+        val visible = pm.queryIntentActivities(i, 0).map { it.activityInfo.packageName }
+        // Hidden (blocked) apps are no longer "launchable", but the parent must still see them to unblock.
+        val hidden = DeviceOwner.hiddenApps(ctx) + Prefs.rules.blockedApps
+        return (visible + hidden)
             .distinct()
             .filter { it !in ignored }
             .map { AppInfo(it, label(pm, it)) }
@@ -107,7 +109,8 @@ object ChildCore {
     }
 
     private fun label(pm: PackageManager, pkg: String) = runCatching {
-        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+        // MATCH_UNINSTALLED_PACKAGES also finds apps that are hidden right now.
+        pm.getApplicationLabel(pm.getApplicationInfo(pkg, PackageManager.MATCH_UNINSTALLED_PACKAGES)).toString()
     }.getOrDefault(pkg)
 
     /** IPv4 addresses of this phone: Wi-Fi (192.168.x.x…) and Tailscale (100.x.x.x). */

@@ -161,4 +161,6 @@
     <string name="perm_autostart">Auto-start and background activity</string>
     <string name="perm_autostart_desc">On this phone, turn on Auto-start for Amaan and allow background activity. Without it the system stops Amaan once the app is closed.</string>
     <string name="offline_hint">Check that the child\'s phone is on and on the same Wi-Fi, and that Amaan\'s background permissions (including Auto-start) are on.</string>
+    <string name="blocked_hidden_note">Blocked apps disappear from the child\'s phone. Unblock to bring them back with their data.</string>
+    <string name="blocked_close_note">Blocked apps close as soon as they\'re opened. To make them disappear completely, turn on Maximum protection on the child\'s phone.</string>
 </resources>

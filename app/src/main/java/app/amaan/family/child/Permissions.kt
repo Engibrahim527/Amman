@@ -91,10 +91,50 @@ object DeviceOwner {
         if (isInstalled(ctx, TAILSCALE)) runCatching { d.setAlwaysOnVpnPackage(a, TAILSCALE, false) }
     }
 
+    // ---------------- Hiding blocked apps (Device Owner only)
+
+    private fun hiddenPrefs(ctx: Context) = ctx.getSharedPreferences("amaan", Context.MODE_PRIVATE)
+
+    /** Apps Amaan itself has hidden (so it never un-hides apps hidden by someone else). */
+    private fun hiddenByAmaan(ctx: Context): Set<String> =
+        hiddenPrefs(ctx).getStringSet("hidden_by_amaan", emptySet())!!.toSet()
+
+    private fun saveHidden(ctx: Context, s: Set<String>) =
+        hiddenPrefs(ctx).edit().putStringSet("hidden_by_amaan", s).apply()
+
+    /** Never hidden, even if the parent ticks them: Amaan itself, the phone/dialer, settings and system UI. */
+    private fun protectedPackages(ctx: Context): Set<String> {
+        val dialer = runCatching {
+            ctx.getSystemService(android.telecom.TelecomManager::class.java).defaultDialerPackage
+        }.getOrNull()
+        return setOfNotNull(ctx.packageName, dialer, "com.android.settings", "com.android.systemui",
+            "com.android.vending") + UsageReader.ignoredPackages(ctx)
+    }
+
+    /**
+     * Makes blocked apps disappear from the child's phone (icon and all), without deleting them or their data.
+     * Unblocked apps come back. Only possible when Amaan is Device Owner.
+     */
+    fun syncHiddenApps(ctx: Context, blocked: Set<String>) {
+        if (!isOwner(ctx)) return
+        val d = dpm(ctx)
+        val a = admin(ctx)
+        val want = blocked - protectedPackages(ctx)
+        val had = hiddenByAmaan(ctx)
+        val now = HashSet(had)
+        for (pkg in want - had) if (runCatching { d.setApplicationHidden(a, pkg, true) }.getOrDefault(false)) now += pkg
+        for (pkg in had - want) { runCatching { d.setApplicationHidden(a, pkg, false) }; now -= pkg }
+        if (now != had) saveHidden(ctx, now)
+    }
+
+    /** Blocked apps that are currently hidden still need a name in the parent's list. */
+    fun hiddenApps(ctx: Context): Set<String> = hiddenByAmaan(ctx)
+
     /** Removes every restriction so the app can be uninstalled normally. Requires the parent PIN in the UI. */
     fun releaseAll(ctx: Context) {
         val d = dpm(ctx)
         val a = admin(ctx)
+        syncHiddenApps(ctx, emptySet()) // bring every hidden app back
         if (isOwner(ctx)) {
             runCatching { d.setUninstallBlocked(a, ctx.packageName, false) }
             restrictions.forEach { runCatching { d.clearUserRestriction(a, it) } }
