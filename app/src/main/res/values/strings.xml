@@ -158,4 +158,7 @@
     <string name="add_pick">Child\'s phone</string>
     <string name="add_not_found_link">Child\'s phone not showing?</string>
     <string name="add_manual_help">Type the address shown on the child\'s phone in Amaan → "This phone\'s addresses".</string>
+    <string name="perm_autostart">Auto-start and background activity</string>
+    <string name="perm_autostart_desc">On this phone, turn on Auto-start for Amaan and allow background activity. Without it the system stops Amaan once the app is closed.</string>
+    <string name="offline_hint">Check that the child\'s phone is on and on the same Wi-Fi, and that Amaan\'s background permissions (including Auto-start) are on.</string>
 </resources>

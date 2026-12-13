@@ -151,4 +151,7 @@
     <string name="add_pick">موبايل الطفل</string>
     <string name="add_not_found_link">لم يظهر موبايل الطفل؟</string>
     <string name="add_manual_help">اكتب العنوان الظاهر على موبايل الطفل في أمان ← "عناوين هذا الموبايل".</string>
+    <string name="perm_autostart">التشغيل التلقائي والعمل في الخلفية</string>
+    <string name="perm_autostart_desc">في هذا الموبايل فعّل "التشغيل التلقائي" لأمان واسمح له بالعمل في الخلفية. بدونه يوقف النظام أمان بمجرد إغلاق التطبيق.</string>
+    <string name="offline_hint">تأكد أن موبايل الطفل يعمل وعلى نفس الـ Wi-Fi، وأن أذونات العمل في الخلفية لأمان مفعّلة (ومنها التشغيل التلقائي).</string>
 </resources>

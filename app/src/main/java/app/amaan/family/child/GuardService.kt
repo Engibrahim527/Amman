@@ -50,6 +50,8 @@ class GuardService : Service() {
     private var loop: Job? = null
     private var nsdListener: NsdManager.RegistrationListener? = null
     private var lastNotifText = ""
+    private var lastReason = LockReason.NONE
+    private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -68,6 +70,14 @@ class GuardService : Service() {
         }
         registerNsd()
         DeviceOwner.applyPolicies(this)
+        // Keep Wi-Fi awake while the screen is off so the parent's phone can still reach this phone.
+        wifiLock = runCatching {
+            @Suppress("DEPRECATION")
+            getSystemService(android.net.wifi.WifiManager::class.java)
+                .createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "amaan:guard")
+                .apply { setReferenceCounted(false); acquire() }
+        }.getOrNull()
+        Watchdog.schedule(this)
         loop = scope.launch {
             while (isActive) {
                 tick()
@@ -93,6 +103,9 @@ class GuardService : Service() {
         val r = Prefs.rules
         val reason = ChildCore.evaluate(r, usedMin, now)
         val current = if (usageOk) withContext(Dispatchers.Default) { fg.update() } else null
+
+        if (reason != LockReason.NONE && lastReason == LockReason.NONE) screenOff()
+        lastReason = reason
 
         if (reason != LockReason.NONE) {
             // While locked, the only thing allowed is a phone call.
@@ -127,6 +140,11 @@ class GuardService : Service() {
             .setAutoCancel(true)
             .build()
         runCatching { NotificationManagerCompat.from(this).notify(UPDATE_ID, n) }
+    }
+
+    /** "Lock now" also switches the screen off, like pressing the power button. */
+    private fun screenOff() {
+        if (Permissions.admin(this)) runCatching { DeviceOwner.dpm(this).lockNow() }
     }
 
     private fun blockApp() {
@@ -208,7 +226,15 @@ class GuardService : Service() {
         }
     }
 
+    /** The child swiped Amaan away from recent apps: start again right away. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        Watchdog.restartSoon(this)
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
+        runCatching { wifiLock?.release() }
+        if (Prefs.role == Prefs.ROLE_CHILD && Prefs.childSetupDone) Watchdog.restartSoon(this)
         loop?.cancel()
         overlay.hide()
         server?.stop()

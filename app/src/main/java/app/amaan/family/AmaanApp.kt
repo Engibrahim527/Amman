@@ -7,5 +7,6 @@ class AmaanApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Prefs.init(this)
+        app.amaan.family.child.GuardService.start(this)
     }
 }

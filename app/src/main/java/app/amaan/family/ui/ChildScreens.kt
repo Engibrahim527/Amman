@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.amaan.family.R
+import app.amaan.family.child.AutoStart
 import app.amaan.family.child.ChildCore
 import app.amaan.family.child.DeviceOwner
 import app.amaan.family.child.GuardService
@@ -239,6 +240,13 @@ fun ChildDashboard(onClose: () -> Unit, onLeave: () -> Unit) {
             }
             PermissionRow(stringResource(R.string.perm_battery), stringResource(R.string.perm_battery_desc), battery) {
                 runCatching { ctx.startActivity(Permissions.batteryIntent(ctx)) }
+            }
+            if (AutoStart.needed) {
+                val autoDone = refresh.let { AutoStart.markedDone(ctx) }
+                PermissionRow(stringResource(R.string.perm_autostart), stringResource(R.string.perm_autostart_desc), autoDone) {
+                    AutoStart.markDone(ctx)
+                    AutoStart.open(ctx)
+                }
             }
         }
 

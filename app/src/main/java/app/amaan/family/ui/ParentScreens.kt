@@ -578,6 +578,7 @@ private fun HeaderCard(s: ChildStatus?, offline: Boolean, lastOk: Long) {
                 Icon(Icons.Filled.CloudOff, null); Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.status_offline), fontWeight = FontWeight.Bold)
             }
+            if (offline) Text(stringResource(R.string.offline_hint), style = MaterialTheme.typography.bodySmall)
             if (offline && lastOk > 0) Text(
                 stringResource(R.string.last_seen, DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(lastOk))),
                 style = MaterialTheme.typography.bodySmall
