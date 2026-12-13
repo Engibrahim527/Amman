@@ -332,6 +332,7 @@ fun AddChildScreen(onBack: () -> Unit, onLinked: (String) -> Unit) {
                 label = { Text(stringResource(R.string.add_code)) },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
                 textStyle = MaterialTheme.typography.headlineSmall.copy(
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
                     letterSpacing = androidx.compose.ui.unit.TextUnit(6f, androidx.compose.ui.unit.TextUnitType.Sp)),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
             )

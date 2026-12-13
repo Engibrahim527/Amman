@@ -53,6 +53,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -261,7 +263,9 @@ fun ChildDashboard(onClose: () -> Unit, onLeave: () -> Unit) {
                     Text(
                         code.chunked(3).joinToString(" "), fontSize = 40.sp, fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace, letterSpacing = 4.sp,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        // Always left-to-right, even when the phone is in Arabic (otherwise "838 150" shows as "150 838").
+                        style = LocalTextStyle.current.copy(textDirection = TextDirection.Ltr)
                     )
                 }
             }
@@ -385,7 +389,8 @@ fun CodeBox(text: String) {
     Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall,
+            Text(text, fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
                 modifier = Modifier.weight(1f).padding(vertical = 10.dp))
             TextButton(onClick = {
                 ctx.getSystemService(ClipboardManager::class.java)
