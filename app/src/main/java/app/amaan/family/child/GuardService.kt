@@ -99,6 +99,7 @@ class GuardService : Service() {
             usedMin = withContext(Dispatchers.Default) {
                 (UsageReader.today(this@GuardService, ignored).totalMs / 60_000).toInt()
             }
+            usedMinNow = usedMin
             lastUsageAt = now
         }
         val r = Prefs.rules
@@ -120,6 +121,7 @@ class GuardService : Service() {
         } else {
             overlay.hide()
             if (current != null && current in r.blockedApps) blockApp()
+            else if (current != null && current in HomeMode.settingsPackages && settingsLocked()) blockApp(R.string.settings_locked_toast)
         }
 
         if (Updater.enabled && Updater.dueForCheck(this@GuardService)) launch { checkForUpdate() }
@@ -152,7 +154,14 @@ class GuardService : Service() {
         if (Permissions.admin(this)) runCatching { DeviceOwner.dpm(this).lockNow() }
     }
 
-    private fun blockApp() {
+    /**
+     * With the child screen on (and no maximum protection), Settings needs the parent PIN,
+     * otherwise the child could switch the home screen back or force-stop Amaan.
+     */
+    private fun settingsLocked() =
+        HomeMode.isOn(this) && !DeviceOwner.isOwner(this) && !app.amaan.family.ui.ChildSession.isOpen()
+
+    private fun blockApp(msg: Int = R.string.blocked_app_toast) {
         startActivity(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -160,7 +169,7 @@ class GuardService : Service() {
         val now = System.currentTimeMillis()
         if (now - lastBlockedToast > 4_000) {
             lastBlockedToast = now
-            Toast.makeText(this, R.string.blocked_app_toast, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -249,6 +258,9 @@ class GuardService : Service() {
     }
 
     companion object {
+        /** Today's screen time, for the child home screen. */
+        @Volatile var usedMinNow = 0
+
         private const val NOTIF_ID = 1
         private const val WARN_ID = 2
         private const val UPDATE_ID = 3

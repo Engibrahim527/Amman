@@ -104,6 +104,20 @@ import java.util.Date
 @Composable
 fun ParentRoot(onExit: () -> Unit) {
     var screen by rememberSaveable { mutableStateOf("list") } // "list" | "add" | child id
+    val ctx = LocalContext.current
+    // The child's phone can get a new address from the router (after a restart, for example).
+    // Keep looking for it by its id and remember the new address, so it never stays "offline" for that.
+    DisposableEffect(Unit) {
+        val d = Discovery(ctx) { list ->
+            for (f in list) {
+                val c = Prefs.children.firstOrNull { it.id == f.id } ?: continue
+                if (c.hosts.firstOrNull() != f.host)
+                    Prefs.saveChild(c.copy(hosts = (listOf(f.host) + c.hosts).distinct().take(6), port = f.port))
+            }
+        }
+        d.start()
+        onDispose { d.stop() }
+    }
     when (screen) {
         "list" -> ParentHome(onAdd = { screen = "add" }, onOpen = { screen = it }, onExit = onExit)
         "add" -> AddChildScreen(onBack = { screen = "list" }, onLinked = { screen = it })
@@ -512,7 +526,11 @@ fun ChildControlScreen(initial: ChildDevice, onBack: () -> Unit) {
                         FilledTonalButton(onClick = { showApps = true }) { Text(stringResource(R.string.choose_apps)) }
                     }
                     Text(
-                        stringResource(if (s.deviceOwner) R.string.blocked_hidden_note else R.string.blocked_close_note),
+                        stringResource(when {
+                            s.deviceOwner -> R.string.blocked_hidden_note
+                            s.homeMode -> R.string.blocked_home_note
+                            else -> R.string.blocked_close_note
+                        }),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

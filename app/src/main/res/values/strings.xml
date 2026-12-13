@@ -162,5 +162,15 @@
     <string name="perm_autostart_desc">On this phone, turn on Auto-start for Amaan and allow background activity. Without it the system stops Amaan once the app is closed.</string>
     <string name="offline_hint">Check that the child\'s phone is on and on the same Wi-Fi, and that Amaan\'s background permissions (including Auto-start) are on.</string>
     <string name="blocked_hidden_note">Blocked apps disappear from the child\'s phone. Unblock to bring them back with their data.</string>
-    <string name="blocked_close_note">Blocked apps close as soon as they\'re opened. To make them disappear completely, turn on Maximum protection on the child\'s phone.</string>
+    <string name="blocked_close_note">Blocked apps close as soon as they\'re opened but stay visible. To remove them, turn on “Child home screen” in Amaan on the child\'s phone.</string>
+    <string name="home_label">Amaan child screen</string>
+    <string name="step_home">Child home screen</string>
+    <string name="home_desc">Amaan becomes the home screen on this phone and shows only the allowed apps. Blocked apps disappear from the phone, and Amaan always stays on in the background.</string>
+    <string name="home_how">Tap the button, then choose “Amaan child screen” and confirm (Always / Set as default).</string>
+    <string name="home_turn_on">Turn on child home screen</string>
+    <string name="home_turn_off">Turn off</string>
+    <string name="home_active">Child home screen is on</string>
+    <string name="home_remaining">Time left today: %1$s</string>
+    <string name="settings_locked_toast">Settings are locked. Ask your parents.</string>
+    <string name="blocked_home_note">Blocked apps are removed from the child\'s home screen, and close if opened another way.</string>
 </resources>

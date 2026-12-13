@@ -63,6 +63,7 @@ import app.amaan.family.child.AutoStart
 import app.amaan.family.child.ChildCore
 import app.amaan.family.child.DeviceOwner
 import app.amaan.family.child.GuardService
+import app.amaan.family.child.HomeMode
 import app.amaan.family.child.Permissions
 import app.amaan.family.core.Crypto
 import app.amaan.family.core.Prefs
@@ -201,6 +202,7 @@ fun ChildDashboard(onClose: () -> Unit, onLeave: () -> Unit) {
         }
     }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
+    val homeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh++ }
 
     // read 'refresh' so these recompute on resume
     val overlay = refresh.let { Permissions.overlay(ctx) }
@@ -274,6 +276,32 @@ fun ChildDashboard(onClose: () -> Unit, onLeave: () -> Unit) {
                 TextButton(onClick = { Prefs.pairCode = Crypto.code6(); code = Prefs.pairCode }) {
                     Text(stringResource(R.string.pair_new_code))
                 }
+            }
+        }
+
+        SectionCard(stringResource(R.string.step_home)) {
+            val homeOn = refresh.let { HomeMode.isOn(ctx) && HomeMode.isDefault(ctx) }
+            Text(stringResource(R.string.home_desc), style = MaterialTheme.typography.bodyMedium)
+            if (homeOn) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Shield, null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.home_active), modifier = Modifier.weight(1f))
+                    TextButton(onClick = {
+                        HomeMode.disable(ctx); refresh++
+                        runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) }
+                    }) { Text(stringResource(R.string.home_turn_off)) }
+                }
+            } else {
+                Text(stringResource(R.string.home_how), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = {
+                    val i = HomeMode.enable(ctx)
+                    if (i != null) runCatching { homeLauncher.launch(i) }.onFailure {
+                        runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) }
+                    }
+                    refresh++
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_turn_on)) }
             }
         }
 

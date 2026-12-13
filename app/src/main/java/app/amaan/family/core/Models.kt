@@ -43,6 +43,7 @@ data class ChildStatus(
     val usageOk: Boolean,
     val addresses: List<String>,
     val time: Long,
+    val homeMode: Boolean = false,
 ) {
     val locked get() = reason != LockReason.NONE
 }

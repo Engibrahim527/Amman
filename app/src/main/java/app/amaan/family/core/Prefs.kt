@@ -99,7 +99,8 @@ object Prefs {
         set(v) = sp.edit().putString("children", json.encodeToString(v)).apply()
 
     fun saveChild(c: ChildDevice) {
-        children = children.filterNot { it.id == c.id } + c
+        val list = children
+        children = if (list.any { it.id == c.id }) list.map { if (it.id == c.id) c else it } else list + c
     }
 
     fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())

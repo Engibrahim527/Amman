@@ -89,6 +89,9 @@ object DeviceOwner {
         }
         // Keep the free Tailscale VPN always on (if installed) so remote control keeps working.
         if (isInstalled(ctx, TAILSCALE)) runCatching { d.setAlwaysOnVpnPackage(a, TAILSCALE, false) }
+        // The child can't force-stop Amaan or clear its data (Android 11+).
+        if (Build.VERSION.SDK_INT >= 30) runCatching { d.setUserControlDisabledPackages(a, listOf(ctx.packageName)) }
+        HomeMode.forceAsHome(ctx)
     }
 
     // ---------------- Hiding blocked apps (Device Owner only)
@@ -135,7 +138,9 @@ object DeviceOwner {
         val d = dpm(ctx)
         val a = admin(ctx)
         syncHiddenApps(ctx, emptySet()) // bring every hidden app back
+        HomeMode.disable(ctx)
         if (isOwner(ctx)) {
+            if (Build.VERSION.SDK_INT >= 30) runCatching { d.setUserControlDisabledPackages(a, emptyList()) }
             runCatching { d.setUninstallBlocked(a, ctx.packageName, false) }
             restrictions.forEach { runCatching { d.clearUserRestriction(a, it) } }
             runCatching { if (d.alwaysOnVpnPackage(a) == TAILSCALE) d.setAlwaysOnVpnPackage(a, null, false) }

@@ -54,6 +54,25 @@
             </intent-filter>
         </activity>
 
+        <!-- Child home screen: off until the parent turns it on from the child's phone -->
+        <activity
+            android:name=".ui.HomeActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/home_label"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true"
+            android:excludeFromRecents="true"
+            android:screenOrientation="unspecified"
+            android:theme="@style/Theme.Amaan">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".child.GuardService"
             android:exported="false"

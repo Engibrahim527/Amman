@@ -53,6 +53,16 @@ class MainActivity : ComponentActivity() {
         GuardService.start(this)
         setContent { AmaanTheme { Surface(Modifier.fillMaxSize()) { AppRoot() } } }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // On the child's phone Amaan doesn't appear in "recent apps", so it can't be swiped away and killed.
+        val child = Prefs.role == Prefs.ROLE_CHILD
+        runCatching {
+            getSystemService(android.app.ActivityManager::class.java).appTasks
+                .forEach { it.setExcludeFromRecents(child) }
+        }
+    }
 }
 
 @Composable

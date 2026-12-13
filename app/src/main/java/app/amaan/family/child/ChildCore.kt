@@ -91,6 +91,7 @@ object ChildCore {
             usageOk = Permissions.usage(ctx),
             addresses = addresses(),
             time = System.currentTimeMillis(),
+            homeMode = HomeMode.isOn(ctx) && HomeMode.isDefault(ctx),
         )
     }
 
