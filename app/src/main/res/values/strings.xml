@@ -173,4 +173,20 @@
     <string name="home_remaining">Time left today: %1$s</string>
     <string name="settings_locked_toast">Settings are locked. Ask your parents.</string>
     <string name="blocked_home_note">Blocked apps are removed from the child\'s home screen, and close if opened another way.</string>
+    <string name="a11y_label">Amaan – always-on protection</string>
+    <string name="a11y_summary">Keeps Amaan running so the parents\' rules always work.</string>
+    <string name="a11y_desc">Amaan uses this only to know which app is opened, so it can close apps the parents blocked, and so the phone can\'t stop Amaan in the background. It does not read what is on the screen or what you type.</string>
+    <string name="perm_alwayson">Always-on protection (very important)</string>
+    <string name="perm_alwayson_desc">Without it some phones (Realme, OPPO, Xiaomi…) stop Amaan when it is closed. Open it → Installed apps → Amaan → turn on.</string>
+    <string name="perm_alwayson_restricted">If the switch is grey (“restricted setting”): open App info for Amaan → ⋮ (top corner) → “Allow restricted settings”, then try again.</string>
+    <string name="stopped_title">This phone stopped Amaan in the background</string>
+    <string name="stopped_desc">%1$d times in the last 3 days. Last time: %2$s, for %3$d minutes. During that time the parents could not reach this phone and rules did not work.</string>
+    <string name="stopped_fix_alwayson">Fix: turn on “Always-on protection” above.</string>
+    <string name="stopped_fix_bg">Fix: App info → Battery usage → turn on “Allow background activity” and “Allow auto launch” (names differ by phone).</string>
+    <string name="open_app_info">Open App info</string>
+    <string name="dismiss">Hide</string>
+    <string name="child_version">Amaan version %1$s</string>
+    <string name="parent_alwayson_title">Protection on the child\'s phone is not always on</string>
+    <string name="parent_alwayson_off">Turn on “Always-on protection” in Amaan on the child\'s phone, otherwise it stops working when Amaan is closed.</string>
+    <string name="parent_stopped">The child\'s phone stopped Amaan %1$d times in the last 3 days. Open Amaan on the child\'s phone to see how to fix it.</string>
 </resources>

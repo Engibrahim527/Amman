@@ -44,6 +44,9 @@ data class ChildStatus(
     val addresses: List<String>,
     val time: Long,
     val homeMode: Boolean = false,
+    val alwaysOn: Boolean = false,      // accessibility "always-on protection" is on
+    val stoppedTimes: Int = 0,          // how many times the phone stopped Amaan (last 3 days)
+    val version: String = "",
 ) {
     val locked get() = reason != LockReason.NONE
 }

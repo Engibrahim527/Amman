@@ -451,6 +451,25 @@ fun ChildControlScreen(initial: ChildDevice, onBack: () -> Unit) {
         ) {
             // ---- Big status card
             HeaderCard(s, offline, lastOk)
+            if (s != null && (!s.alwaysOn || s.stoppedTimes > 0)) Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.parent_alwayson_title), fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onErrorContainer)
+                    Text(
+                        if (s.stoppedTimes > 0) stringResource(R.string.parent_stopped, s.stoppedTimes)
+                        else stringResource(R.string.parent_alwayson_off),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                }
+            }
+            if (s != null && s.version.isNotEmpty()) Text(
+                stringResource(R.string.child_version, s.version),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline
+            )
 
             if (s != null) {
                 // ---- Lock / unlock

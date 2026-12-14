@@ -62,7 +62,9 @@ import app.amaan.family.R
 import app.amaan.family.child.AutoStart
 import app.amaan.family.child.ChildCore
 import app.amaan.family.child.DeviceOwner
+import app.amaan.family.child.GuardAccessibility
 import app.amaan.family.child.GuardService
+import app.amaan.family.child.Health
 import app.amaan.family.child.HomeMode
 import app.amaan.family.child.Permissions
 import app.amaan.family.core.Crypto
@@ -229,7 +231,18 @@ fun ChildDashboard(onClose: () -> Unit, onLeave: () -> Unit) {
         StatusBanner(ready)
         UpdateBanner()
 
+        val stops = remember(refresh) { Health.recentStops(ctx) }
+        val alwaysOn = refresh.let { GuardAccessibility.enabled(ctx) }
+        if (stops.isNotEmpty()) StoppedCard(stops, alwaysOn) { Health.clear(ctx); refresh++ }
+
         SectionCard(stringResource(R.string.step_permissions)) {
+            PermissionRow(stringResource(R.string.perm_alwayson), stringResource(R.string.perm_alwayson_desc), alwaysOn) {
+                runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            }
+            if (!alwaysOn && Build.VERSION.SDK_INT >= 33) Text(
+                stringResource(R.string.perm_alwayson_restricted), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             PermissionRow(stringResource(R.string.perm_overlay), stringResource(R.string.perm_overlay_desc), overlay) {
                 ctx.startActivity(Permissions.overlayIntent(ctx))
             }
@@ -348,6 +361,37 @@ fun ChildDashboard(onClose: () -> Unit, onLeave: () -> Unit) {
     )
 }
 
+/** The phone stopped Amaan while it was in the background: say when, and how to stop that. */
+@Composable
+private fun StoppedCard(stops: List<Health.Stop>, alwaysOn: Boolean, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val last = stops.last()
+    val fmt = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.stopped_title), fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(stringResource(R.string.stopped_desc, stops.size, fmt.format(java.util.Date(last.at)), last.minutes),
+                color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(stringResource(if (alwaysOn) R.string.stopped_fix_bg else R.string.stopped_fix_alwayson),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.FilledTonalButton(onClick = {
+                    runCatching {
+                        ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.parse("package:" + ctx.packageName)))
+                    }
+                }) { Text(stringResource(R.string.open_app_info)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.dismiss)) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun StatusBanner(ready: Boolean) {
     Card(
@@ -381,6 +425,8 @@ private fun SettingsCard(onLeave: () -> Unit) {
     val saved = stringResource(R.string.saved)
     val short = stringResource(R.string.setup_pin_short)
     SectionCard(stringResource(R.string.settings_section)) {
+        Text(stringResource(R.string.child_version, app.amaan.family.BuildConfig.VERSION_NAME),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = name, onValueChange = { name = it.take(30) }, singleLine = true,

@@ -166,4 +166,20 @@
     <string name="home_remaining">الوقت المتبقي اليوم: %1$s</string>
     <string name="settings_locked_toast">الإعدادات مقفولة، اطلب من أهلك.</string>
     <string name="blocked_home_note">التطبيقات المحظورة تختفي من شاشة الطفل، وتُغلق إذا فُتحت بطريقة أخرى.</string>
+    <string name="a11y_label">أمان – حماية دائمة</string>
+    <string name="a11y_summary">يخلي أمان شغّال دائماً حتى تشتغل قواعد الأهل.</string>
+    <string name="a11y_desc">يستخدم أمان هذا فقط حتى يعرف أي تطبيق انفتح، فيسكّر التطبيقات المحظورة، وحتى ما يگدر الموبايل يوقف أمان بالخلفية. لا يقرأ ما على الشاشة ولا ما تكتبه.</string>
+    <string name="perm_alwayson">حماية دائمة (مهم جداً)</string>
+    <string name="perm_alwayson_desc">بدونها بعض الموبايلات (ريلمي، أوبو، شاومي…) توقف أمان لما يتسكّر. افتحها ← التطبيقات المثبّتة ← أمان ← فعّل.</string>
+    <string name="perm_alwayson_restricted">إذا المفتاح رمادي («إعداد مقيّد»): افتح معلومات تطبيق أمان ← ⋮ (فوق بالزاوية) ← «السماح بالإعدادات المقيّدة»، وبعدين ارجع فعّله.</string>
+    <string name="stopped_title">هذا الموبايل أوقف أمان بالخلفية</string>
+    <string name="stopped_desc">%1$d مرات خلال آخر 3 أيام. آخر مرة: %2$s لمدة %3$d دقيقة. بهذا الوقت الأهل ما گدروا يوصلون للموبايل والقواعد ما اشتغلت.</string>
+    <string name="stopped_fix_alwayson">الحل: فعّل «حماية دائمة» من الأعلى.</string>
+    <string name="stopped_fix_bg">الحل: معلومات التطبيق ← استخدام البطارية ← فعّل «السماح بالنشاط في الخلفية» و«السماح بالتشغيل التلقائي» (الأسماء تختلف حسب الموبايل).</string>
+    <string name="open_app_info">معلومات التطبيق</string>
+    <string name="dismiss">إخفاء</string>
+    <string name="child_version">إصدار أمان %1$s</string>
+    <string name="parent_alwayson_title">الحماية بموبايل الطفل مو دائمة</string>
+    <string name="parent_alwayson_off">فعّل «حماية دائمة» في أمان على موبايل الطفل، وإلا تتوقف الحماية لما يتسكّر أمان.</string>
+    <string name="parent_stopped">موبايل الطفل أوقف أمان %1$d مرات خلال آخر 3 أيام. افتح أمان على موبايل الطفل حتى تشوف الحل.</string>
 </resources>

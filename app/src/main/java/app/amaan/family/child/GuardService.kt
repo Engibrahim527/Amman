@@ -56,8 +56,13 @@ class GuardService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /** Called by the accessibility service the moment another app opens. */
+    fun poke() { tick() }
+
     override fun onCreate() {
         super.onCreate()
+        instance = this
+        Health.onServiceStart(this)
         createChannels(this)
         ServiceCompat.startForeground(
             this, NOTIF_ID, notification(getString(R.string.notif_guard_text)),
@@ -108,7 +113,11 @@ class GuardService : Service() {
             withContext(Dispatchers.Default) { DeviceOwner.syncHiddenApps(this@GuardService, r.blockedApps) }
         }
         val reason = ChildCore.evaluate(r, usedMin, now)
-        val current = if (usageOk) withContext(Dispatchers.Default) { fg.update() } else null
+        val fromUsage = if (usageOk) withContext(Dispatchers.Default) { fg.update() } else null
+        // The accessibility service knows the front app instantly and without usage access.
+        val current = if (GuardAccessibility.running && GuardAccessibility.foreground != null)
+            GuardAccessibility.foreground else fromUsage
+        Health.heartbeat(this@GuardService)
 
         if (reason != LockReason.NONE && lastReason == LockReason.NONE) screenOff()
         lastReason = reason
@@ -247,6 +256,7 @@ class GuardService : Service() {
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         runCatching { wifiLock?.release() }
         if (Prefs.role == Prefs.ROLE_CHILD && Prefs.childSetupDone) Watchdog.restartSoon(this)
         loop?.cancel()
@@ -260,6 +270,7 @@ class GuardService : Service() {
     companion object {
         /** Today's screen time, for the child home screen. */
         @Volatile var usedMinNow = 0
+        @Volatile var instance: GuardService? = null
 
         private const val NOTIF_ID = 1
         private const val WARN_ID = 2

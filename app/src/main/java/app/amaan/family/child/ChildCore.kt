@@ -92,6 +92,9 @@ object ChildCore {
             addresses = addresses(),
             time = System.currentTimeMillis(),
             homeMode = HomeMode.isOn(ctx) && HomeMode.isDefault(ctx),
+            alwaysOn = GuardAccessibility.enabled(ctx),
+            stoppedTimes = Health.recentStops(ctx).size,
+            version = app.amaan.family.BuildConfig.VERSION_NAME,
         )
     }
 
