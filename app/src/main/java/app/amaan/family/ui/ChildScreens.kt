@@ -334,11 +334,6 @@ fun ChildDashboard(onClose: () -> Unit, onLeave: () -> Unit) {
             }
         }
 
-        SectionCard(stringResource(R.string.step_remote)) {
-            Text(stringResource(R.string.remote_desc), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.addresses), style = MaterialTheme.typography.labelLarge)
-            addresses.forEach { CodeBox(it) }
-        }
 
         SettingsCard(onLeave = { showLeave = true })
     }

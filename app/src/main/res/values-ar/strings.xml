@@ -41,7 +41,7 @@
     <string name="perm_battery_desc">يمنع النظام من إغلاق أمان.</string>
     <string name="grant">سماح</string>
     <string name="step_pair">٢. الربط مع موبايل الأهل</string>
-    <string name="pair_desc">على موبايل الأهل افتح أمان ← إضافة طفل، ثم أدخل هذا الرمز. يجب أن يكون الموبايلان على نفس شبكة الـ Wi-Fi.</string>
+    <string name="pair_desc">على موبايل الأهل افتح أمان ← إضافة طفل، ثم أدخل هذا الرمز. الربط يحتاج نفس الواي فاي مرة وحدة فقط، وبعدها التحكم يشتغل من أي مكان.</string>
     <string name="pair_code">رمز الربط</string>
     <string name="pair_new_code">رمز جديد</string>
     <string name="linked_parents">موبايلات الأهل المرتبطة: %1$d</string>
@@ -153,7 +153,7 @@
     <string name="add_manual_help">اكتب العنوان الظاهر على موبايل الطفل في أمان ← "عناوين هذا الموبايل".</string>
     <string name="perm_autostart">التشغيل التلقائي والعمل في الخلفية</string>
     <string name="perm_autostart_desc">في هذا الموبايل فعّل "التشغيل التلقائي" لأمان واسمح له بالعمل في الخلفية. بدونه يوقف النظام أمان بمجرد إغلاق التطبيق.</string>
-    <string name="offline_hint">تأكد أن موبايل الطفل يعمل وعلى نفس الـ Wi-Fi، وأن أذونات العمل في الخلفية لأمان مفعّلة (ومنها التشغيل التلقائي).</string>
+    <string name="offline_hint">تأكد أن موبايل الطفل شغّال ومتصل بالإنترنت (واي فاي أو بيانات)، وأن «حماية دائمة» مفعّلة في أمان عليه.</string>
     <string name="blocked_hidden_note">التطبيقات المحظورة تختفي من موبايل الطفل. ألغِ الحظر لترجع مع بياناتها.</string>
     <string name="blocked_close_note">التطبيقات المحظورة تُغلق فور فتحها لكنها تبقى ظاهرة. لإخفائها فعّل «شاشة الطفل الرئيسية» في أمان على موبايل الطفل.</string>
     <string name="home_label">شاشة الطفل - أمان</string>
@@ -182,4 +182,7 @@
     <string name="parent_alwayson_title">الحماية بموبايل الطفل مو دائمة</string>
     <string name="parent_alwayson_off">فعّل «حماية دائمة» في أمان على موبايل الطفل، وإلا تتوقف الحماية لما يتسكّر أمان.</string>
     <string name="parent_stopped">موبايل الطفل أوقف أمان %1$d مرات خلال آخر 3 أيام. افتح أمان على موبايل الطفل حتى تشوف الحل.</string>
+    <string name="advanced">إعدادات الاتصال</string>
+    <string name="offline_cached">ما گدرنا نوصل للموبايل هسه – نعرض آخر حالة معروفة.</string>
+    <string name="via_internet">متصل عبر الإنترنت</string>
 </resources>

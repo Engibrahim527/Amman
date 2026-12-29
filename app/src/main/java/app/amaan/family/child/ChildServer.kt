@@ -31,7 +31,6 @@ class ChildServer(
 
     private val json = Prefs.json
     private val main = Handler(Looper.getMainLooper())
-    private val seenNonces = LinkedHashSet<String>()
     private var failedPairs = 0
     private var pairBlockedUntil = 0L
 
@@ -89,28 +88,9 @@ class ChildServer(
     private fun api(keyId: String, body: String): Response {
         val parent = Prefs.parents.firstOrNull { it.keyId == keyId }
             ?: return text(Response.Status.UNAUTHORIZED, "")
-        val req = json.decodeFromString<Req>(Crypto.decrypt(parent.secret, body))
-        if (abs(System.currentTimeMillis() - req.ts) > Proto.MAX_SKEW_MS || !freshNonce(req.nonce))
-            return text(Response.Status.UNAUTHORIZED, "")
-
-        val resp = when (req.op) {
-            "status" -> Resp(true, status = ChildCore.status(ctx))
-            "apps" -> Resp(true, apps = ChildCore.installedApps(ctx))
-            "command" -> {
-                ChildCore.apply(req.cmd ?: Command("none"))
-                main.post(onRulesChanged)
-                Resp(true, status = ChildCore.status(ctx))
-            }
-            else -> Resp(false, "op")
-        }
-        return text(Response.Status.OK, Crypto.encrypt(parent.secret, json.encodeToString(resp)))
-    }
-
-    @Synchronized
-    private fun freshNonce(n: String): Boolean {
-        if (!seenNonces.add(n)) return false
-        while (seenNonces.size > 500) seenNonces.remove(seenNonces.first())
-        return true
+        val out = ChildApi.handle(ctx, Crypto.decrypt(parent.secret, body))
+            ?: return text(Response.Status.UNAUTHORIZED, "")
+        return text(Response.Status.OK, Crypto.encrypt(parent.secret, out))
     }
 
     private fun text(s: Response.Status, t: String) = newFixedLengthResponse(s, "text/plain", t)

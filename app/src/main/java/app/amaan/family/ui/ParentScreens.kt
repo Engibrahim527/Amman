@@ -1,5 +1,6 @@
 package app.amaan.family.ui
 
+import androidx.compose.ui.unit.sp
 import android.app.TimePickerDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -193,7 +194,7 @@ fun ParentHome(onAdd: () -> Unit, onOpen: (String) -> Unit, onExit: () -> Unit) 
 
 @Composable
 private fun ChildCard(child: ChildDevice, onOpen: (String) -> Unit) {
-    var status by remember { mutableStateOf<ChildStatus?>(null) }
+    var status by remember { mutableStateOf(Prefs.cachedStatus(child.id)) }
     var offline by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -202,7 +203,7 @@ private fun ChildCard(child: ChildDevice, onOpen: (String) -> Unit) {
             runCatching { ParentClient.status(Prefs.children.first { it.id == child.id }) }
                 .onSuccess { status = it.status; offline = false }
                 .onFailure { offline = true }
-            delay(10_000)
+            delay(if (ParentClient.viaRelay[child.id] == true) 30_000 else 10_000)
         }
     }
     Card(
@@ -216,7 +217,7 @@ private fun ChildCard(child: ChildDevice, onOpen: (String) -> Unit) {
                 Text(child.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 val s = status
                 when {
-                    offline -> StateChip(Icons.Filled.CloudOff, stringResource(R.string.status_offline), MaterialTheme.colorScheme.outline)
+                    offline && s == null -> StateChip(Icons.Filled.CloudOff, stringResource(R.string.status_offline), MaterialTheme.colorScheme.outline)
                     s == null -> LinearProgressIndicator(Modifier.width(80.dp))
                     else -> {
                         if (s.locked) StateChip(Icons.Filled.Lock, stringResource(R.string.status_locked), MaterialTheme.colorScheme.error)
@@ -230,7 +231,7 @@ private fun ChildCard(child: ChildDevice, onOpen: (String) -> Unit) {
                 }
             }
             val s = status
-            if (s != null && !offline) {
+            if (s != null) {
                 FilledTonalButton(enabled = !busy, onClick = {
                     busy = true
                     scope.launch {
@@ -410,9 +411,13 @@ fun AddChildScreen(onBack: () -> Unit, onLinked: (String) -> Unit) {
 @Composable
 fun ChildControlScreen(initial: ChildDevice, onBack: () -> Unit) {
     fun child() = Prefs.children.firstOrNull { it.id == initial.id } ?: initial
-    var status by remember { mutableStateOf<ChildStatus?>(null) }
+    var status by remember { mutableStateOf(Prefs.cachedStatus(initial.id)) }
     var offline by remember { mutableStateOf(false) }
+    var connecting by remember { mutableStateOf(true) }
     var lastOk by remember { mutableStateOf(0L) }
+    var busy by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var showAdvanced by remember { mutableStateOf(false) }
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val doneMsg = stringResource(R.string.done)
@@ -425,21 +430,33 @@ fun ChildControlScreen(initial: ChildDevice, onBack: () -> Unit) {
             runCatching { ParentClient.status(child()) }
                 .onSuccess { status = it.status; offline = false; lastOk = System.currentTimeMillis() }
                 .onFailure { offline = true }
-            delay(4_000)
+            connecting = false
+            // Through the internet relay, refresh less often (it is a free shared service).
+            delay(if (ParentClient.viaRelay[initial.id] == true) 15_000 else 4_000)
         }
     }
 
     fun send(cmd: Command) = scope.launch {
+        busy = true
         runCatching { ParentClient.command(child(), cmd) }
-            .onSuccess { status = it.status; offline = false; snack.showSnackbar(doneMsg) }
-            .onFailure { snack.showSnackbar(failMsg) }
+            .onSuccess { status = it.status; offline = false; lastOk = System.currentTimeMillis(); busy = false; snack.showSnackbar(doneMsg) }
+            .onFailure { busy = false; snack.showSnackbar(failMsg) }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(initial.name, fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } }
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } },
+                actions = {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, null) }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.advanced)) },
+                            onClick = { menu = false; showAdvanced = true })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.remove_child), color = MaterialTheme.colorScheme.error) },
+                            onClick = { menu = false; confirmRemove = true })
+                    }
+                }
             )
         },
         snackbarHost = { SnackbarHost(snack) }
@@ -450,7 +467,16 @@ fun ChildControlScreen(initial: ChildDevice, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // ---- Big status card
-            HeaderCard(s, offline, lastOk)
+            HeaderCard(s, offline && s == null, lastOk)
+            if (busy || (connecting && s != null)) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (offline && s != null) Text(
+                stringResource(R.string.offline_cached) + (if (lastOk > 0) "" else ""),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error
+            )
+            if (!offline && ParentClient.viaRelay[initial.id] == true) Text(
+                stringResource(R.string.via_internet), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline
+            )
             if (s != null && (!s.alwaysOn || s.stoppedTimes > 0)) Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
@@ -473,22 +499,19 @@ fun ChildControlScreen(initial: ChildDevice, onBack: () -> Unit) {
 
             if (s != null) {
                 // ---- Lock / unlock
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(
-                        onClick = { send(Command(Command.LOCK)) },
-                        enabled = s.reason != LockReason.MANUAL,
-                        modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                    ) {
-                        Icon(Icons.Filled.Lock, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.lock_now))
-                    }
-                    Button(
-                        onClick = { send(Command(Command.UNLOCK)) },
-                        enabled = s.locked,
-                        modifier = Modifier.weight(1f).heightIn(min = 56.dp)
-                    ) {
-                        Icon(Icons.Filled.LockOpen, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.unlock_now))
-                    }
+                Button(
+                    onClick = { send(Command(if (s.locked) Command.UNLOCK else Command.LOCK)) },
+                    enabled = !busy,
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 76.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (s.locked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Icon(if (s.locked) Icons.Filled.LockOpen else Icons.Filled.Lock, null, Modifier.size(30.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(if (s.locked) R.string.unlock_now else R.string.lock_now),
+                        fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
                 if (s.locked && s.reason != LockReason.MANUAL)
                     Text(stringResource(R.string.unlock_hint), style = MaterialTheme.typography.bodySmall,
@@ -574,14 +597,15 @@ fun ChildControlScreen(initial: ChildDevice, onBack: () -> Unit) {
                 }
             }
 
-            // ---- Connection (works offline too, e.g. to add a Tailscale address)
-            ConnectionCard(child(), s?.addresses ?: emptyList())
-
-            OutlinedButton(onClick = { confirmRemove = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.remove_child), color = MaterialTheme.colorScheme.error)
-            }
+            if (s == null && offline) ConnectionCard(child(), emptyList())
         }
     }
+
+    if (showAdvanced) AlertDialog(
+        onDismissRequest = { showAdvanced = false },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { ConnectionCard(child(), status?.addresses ?: emptyList()) } },
+        confirmButton = { TextButton(onClick = { showAdvanced = false }) { Text(stringResource(R.string.close_settings)) } },
+    )
 
     if (showApps) AppsDialog(child(), status?.rules?.blockedApps ?: emptySet(),
         onDismiss = { showApps = false },

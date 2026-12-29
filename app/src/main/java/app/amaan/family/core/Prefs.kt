@@ -103,5 +103,11 @@ object Prefs {
         children = if (list.any { it.id == c.id }) list.map { if (it.id == c.id) c else it } else list + c
     }
 
+    /** Last known state of each child, so the parent's screens open instantly. */
+    fun cachedStatus(id: String): ChildStatus? =
+        sp.getString("st_$id", null)?.let { runCatching { json.decodeFromString<ChildStatus>(it) }.getOrNull() }
+
+    fun cacheStatus(id: String, s: ChildStatus) = sp.edit().putString("st_$id", json.encodeToString(s)).apply()
+
     fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 }

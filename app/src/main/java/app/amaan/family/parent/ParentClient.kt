@@ -7,6 +7,7 @@ import app.amaan.family.core.PairReq
 import app.amaan.family.core.PairResp
 import app.amaan.family.core.Prefs
 import app.amaan.family.core.Proto
+import app.amaan.family.core.Relay
 import app.amaan.family.core.Req
 import app.amaan.family.core.Resp
 import kotlinx.coroutines.Dispatchers
@@ -20,12 +21,12 @@ import java.net.URL
 object ParentClient {
     private val json = Prefs.json
 
-    private fun post(host: String, port: Int, path: String, body: String, key: String? = null): String {
+    private fun post(host: String, port: Int, path: String, body: String, key: String? = null, quick: Boolean = false): String {
         val h = if (host.contains(':')) "[$host]" else host
         val c = URL("http://$h:$port$path").openConnection() as HttpURLConnection
         try {
-            c.connectTimeout = 3_000
-            c.readTimeout = 8_000
+            c.connectTimeout = if (quick) 1_500 else 3_000
+            c.readTimeout = if (quick) 5_000 else 8_000
             c.requestMethod = "POST"
             c.doOutput = true
             c.setRequestProperty("Content-Type", "text/plain")
@@ -44,22 +45,56 @@ object ParentClient {
         json.decodeFromString<PairResp>(r)
     }
 
-    /** Tries each saved address (Wi-Fi, then Tailscale...) and remembers the one that worked. */
+    /** Children whose home Wi-Fi path failed recently: go straight to the relay for a while (no waiting). */
+    private val lanDownUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** How the last answer from each child arrived: true = through the internet relay. */
+    val viaRelay = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    /** Same Wi-Fi first (fast, nothing leaves the house), then the encrypted internet relay. */
     private suspend fun call(child: ChildDevice, req: Req): Resp = withContext(Dispatchers.IO) {
+        val plain = json.encodeToString(req)
+        if (System.currentTimeMillis() > (lanDownUntil[child.id] ?: 0L)) {
+            runCatching { lan(child, plain) }.onSuccess { viaRelay[child.id] = false; return@withContext it }
+            lanDownUntil[child.id] = System.currentTimeMillis() + 60_000
+        }
+        val r = relay(child, plain)
+        viaRelay[child.id] = true
+        r
+    }.also { r -> r.status?.let { Prefs.cacheStatus(child.id, it) } }
+
+    private fun lan(child: ChildDevice, plain: String): Resp {
         var last: Exception? = null
-        for (host in child.hosts) {
+        for (host in child.hosts.take(3)) {
             try {
-                val enc = Crypto.encrypt(child.secret, json.encodeToString(req))
-                val out = post(host, child.port, "/api", enc, child.keyId)
+                val out = post(host, child.port, "/api", Crypto.encrypt(child.secret, plain), child.keyId, quick = true)
                 val resp = json.decodeFromString<Resp>(Crypto.decrypt(child.secret, out))
                 if (host != child.hosts.first()) // move the working address to the front
                     Prefs.saveChild(child.copy(hosts = listOf(host) + (child.hosts - host)))
-                return@withContext resp
+                return resp
             } catch (e: Exception) {
                 last = e
             }
         }
         throw last ?: IOException("no address")
+    }
+
+    private fun relay(child: ChildDevice, plain: String): Resp {
+        val id = Crypto.newId()
+        val env = Relay.Envelope(id, child.keyId, Relay.seal(child.secret, plain))
+        var answer: String? = null
+        var sendError: Throwable? = null
+        // Listen for the answer first, then send the request, so the answer can't be missed.
+        Relay.listen(listOf(Relay.topic(child.secret, "reply")), since = "10s", readTimeoutMs = 20_000, timeoutMs = 20_000,
+            onOpen = {
+                Thread {
+                    runCatching { Relay.publish(Relay.topic(child.secret, "cmd"), env) }.onFailure { sendError = it }
+                }.start()
+            }) { _, e ->
+            if (e.i == id) { answer = e.d; false } else true
+        }
+        val a = answer ?: throw IOException("relay: no answer", sendError)
+        return json.decodeFromString<Resp>(Relay.open(child.secret, a))
     }
 
     private fun req(op: String, cmd: Command? = null) =

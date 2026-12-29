@@ -52,6 +52,7 @@ class GuardService : Service() {
     private var lastNotifText = ""
     private var lastReason = LockReason.NONE
     private var lastBlocked: Set<String>? = null
+    private var relay: RelayListener? = null
     private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -74,6 +75,8 @@ class GuardService : Service() {
         server = ChildServer(this) { lastUsageAt = 0; tick() }.also {
             runCatching { it.start(5_000, false) }
         }
+        ChildApi.onRulesChanged = { lastUsageAt = 0; tick() }
+        relay = RelayListener(this, scope).also { it.start() }
         registerNsd()
         DeviceOwner.applyPolicies(this)
         // Keep Wi-Fi awake while the screen is off so the parent's phone can still reach this phone.
@@ -262,6 +265,7 @@ class GuardService : Service() {
         loop?.cancel()
         overlay.hide()
         server?.stop()
+        relay?.stop()
         nsdListener?.let { runCatching { getSystemService(NsdManager::class.java).unregisterService(it) } }
         scope.cancel()
         super.onDestroy()

@@ -45,7 +45,7 @@
     <string name="perm_battery_desc">Stops the system from closing Amaan.</string>
     <string name="grant">Allow</string>
     <string name="step_pair">2. Link with the parent\'s phone</string>
-    <string name="pair_desc">On the parent\'s phone open Amaan → Add child, then enter this code. Both phones must be on the same Wi-Fi.</string>
+    <string name="pair_desc">On the parent\'s phone open Amaan → Add child, then enter this code. Linking needs the same Wi-Fi once; after that control works from anywhere.</string>
     <string name="pair_code">Linking code</string>
     <string name="pair_new_code">New code</string>
     <string name="linked_parents">Linked parent phones: %1$d</string>
@@ -160,7 +160,7 @@
     <string name="add_manual_help">Type the address shown on the child\'s phone in Amaan → "This phone\'s addresses".</string>
     <string name="perm_autostart">Auto-start and background activity</string>
     <string name="perm_autostart_desc">On this phone, turn on Auto-start for Amaan and allow background activity. Without it the system stops Amaan once the app is closed.</string>
-    <string name="offline_hint">Check that the child\'s phone is on and on the same Wi-Fi, and that Amaan\'s background permissions (including Auto-start) are on.</string>
+    <string name="offline_hint">Make sure the child\'s phone is on and connected to the internet (Wi-Fi or mobile data), and “Always-on protection” is on in Amaan.</string>
     <string name="blocked_hidden_note">Blocked apps disappear from the child\'s phone. Unblock to bring them back with their data.</string>
     <string name="blocked_close_note">Blocked apps close as soon as they\'re opened but stay visible. To remove them, turn on “Child home screen” in Amaan on the child\'s phone.</string>
     <string name="home_label">Amaan child screen</string>
@@ -189,4 +189,7 @@
     <string name="parent_alwayson_title">Protection on the child\'s phone is not always on</string>
     <string name="parent_alwayson_off">Turn on “Always-on protection” in Amaan on the child\'s phone, otherwise it stops working when Amaan is closed.</string>
     <string name="parent_stopped">The child\'s phone stopped Amaan %1$d times in the last 3 days. Open Amaan on the child\'s phone to see how to fix it.</string>
+    <string name="advanced">Connection settings</string>
+    <string name="offline_cached">Can\'t reach the phone right now – showing the last known state. Commands will be tried again.</string>
+    <string name="via_internet">Connected through the internet</string>
 </resources>
