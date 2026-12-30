@@ -192,4 +192,5 @@
     <string name="advanced">Connection settings</string>
     <string name="offline_cached">Can\'t reach the phone right now – showing the last known state. Commands will be tried again.</string>
     <string name="via_internet">Connected through the internet</string>
+    <string name="search_apps">Search apps</string>
 </resources>

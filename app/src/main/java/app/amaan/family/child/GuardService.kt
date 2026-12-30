@@ -53,6 +53,7 @@ class GuardService : Service() {
     private var lastReason = LockReason.NONE
     private var lastBlocked: Set<String>? = null
     private var relay: RelayListener? = null
+    @Volatile private var burstUntil = 0L
     private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -63,6 +64,7 @@ class GuardService : Service() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        blockedNow = Prefs.rules.blockedApps
         Health.onServiceStart(this)
         createChannels(this)
         ServiceCompat.startForeground(
@@ -90,7 +92,8 @@ class GuardService : Service() {
         loop = scope.launch {
             while (isActive) {
                 tick()
-                delay(2_000)
+                // Right after closing a blocked app, check more often (the child may keep tapping it).
+                delay(if (System.currentTimeMillis() < burstUntil) 600 else 2_000)
             }
         }
     }
@@ -116,6 +119,8 @@ class GuardService : Service() {
             withContext(Dispatchers.Default) { DeviceOwner.syncHiddenApps(this@GuardService, r.blockedApps) }
         }
         val reason = ChildCore.evaluate(r, usedMin, now)
+        blockedNow = r.blockedApps
+        lockedNow = reason != LockReason.NONE
         val fromUsage = if (usageOk) withContext(Dispatchers.Default) { fg.update() } else null
         // The accessibility service knows the front app instantly and without usage access.
         val current = if (GuardAccessibility.running && GuardAccessibility.foreground != null)
@@ -123,6 +128,7 @@ class GuardService : Service() {
         Health.heartbeat(this@GuardService)
 
         if (reason != LockReason.NONE && lastReason == LockReason.NONE) screenOff()
+        if (reason != lastReason) relay?.pushStatus() // e.g. daily limit reached: the parents see it at once
         lastReason = reason
 
         if (reason != LockReason.NONE) {
@@ -173,7 +179,16 @@ class GuardService : Service() {
     private fun settingsLocked() =
         HomeMode.isOn(this) && !DeviceOwner.isOwner(this) && !app.amaan.family.ui.ChildSession.isOpen()
 
+    fun blockedToast() {
+        val now = System.currentTimeMillis()
+        if (now - lastBlockedToast > 4_000) {
+            lastBlockedToast = now
+            Toast.makeText(this, R.string.blocked_app_toast, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun blockApp(msg: Int = R.string.blocked_app_toast) {
+        burstUntil = System.currentTimeMillis() + 8_000
         startActivity(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -275,6 +290,9 @@ class GuardService : Service() {
         /** Today's screen time, for the child home screen. */
         @Volatile var usedMinNow = 0
         @Volatile var instance: GuardService? = null
+        /** Read by the accessibility service on every event, so kept ready here. */
+        @Volatile var blockedNow: Set<String> = emptySet()
+        @Volatile var lockedNow = false
 
         private const val NOTIF_ID = 1
         private const val WARN_ID = 2

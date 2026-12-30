@@ -14,8 +14,8 @@ android {
         minSdk = 26
         targetSdk = 35
         // CI sets these from the git tag (v1.2.3 -> name 1.2.3, code 10203).
-        versionCode = System.getenv("AMAAN_VERSION_CODE")?.toInt() ?: 10010
-        versionName = System.getenv("AMAAN_VERSION_NAME") ?: "1.1.0"
+        versionCode = System.getenv("AMAAN_VERSION_CODE")?.toInt() ?: 10011
+        versionName = System.getenv("AMAAN_VERSION_NAME") ?: "1.1.1"
 
         // GitHub repository ("owner/name") whose Releases deliver in-app updates.
         val updateRepo = (project.findProperty("amaan.updateRepo") as String?).orEmpty()

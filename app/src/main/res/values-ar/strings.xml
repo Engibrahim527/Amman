@@ -185,4 +185,5 @@
     <string name="advanced">إعدادات الاتصال</string>
     <string name="offline_cached">ما گدرنا نوصل للموبايل هسه – نعرض آخر حالة معروفة.</string>
     <string name="via_internet">متصل عبر الإنترنت</string>
+    <string name="search_apps">ابحث عن تطبيق</string>
 </resources>

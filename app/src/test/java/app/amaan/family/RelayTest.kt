@@ -63,7 +63,9 @@ class FakeNtfy : AutoCloseable {
         if (method == "POST") {
             val buf = CharArray(len); var n = 0
             while (n < len) { val r = inp.read(buf, n, len - n); if (r < 0) break; n += r }
-            val m = Msg(Crypto.newId(), path.trim('/'), String(buf, 0, n))
+            var text = String(buf, 0, n)
+            if (text.toByteArray().size > 4096) text = "You received a file: attachment.txt" // like the real ntfy.sh
+            val m = Msg(Crypto.newId(), path.trim('/'), text)
             msgs += m; published++
             for ((topics, o) in streams) if (m.topic in topics) runCatching { synchronized(o) { o.write(line(m).toByteArray()); o.flush() } }
             out.write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}".toByteArray()); out.flush(); s.close()
@@ -128,6 +130,23 @@ class RelayTest {
             runBlocking { ParentClient.status(ChildDevice("c2", "x", listOf("127.0.0.1"), 1, "key2", Crypto.newSecret())) }
         }
         assertTrue(r.isFailure)
+    }
+
+    /** Answers bigger than one relay message (a long app list) arrive in parts and are put back together. */
+    @Test fun bigMessagesArriveInParts() {
+        val s = Crypto.newSecret()
+        val random = (1..400).joinToString(",") { Crypto.newId() } // does not compress
+        val sealed = Relay.seal(s, random)
+        assertTrue(sealed.length > 4096)
+        val topic = Relay.topic(s, "reply")
+        var got: String? = null
+        val parts = Relay.Assembler()
+        Relay.listen(listOf(topic), "10s", 10_000, 10_000,
+            onOpen = { Thread { Relay.publishAll(topic, Relay.Envelope("id1", d = sealed)) }.start() }) { _, e ->
+            val whole = parts.add(e) ?: return@listen true
+            got = whole.d; false
+        }
+        assertEquals(random, Relay.open(s, got!!))
     }
 
     @Test fun sealedDataRoundTrips() {

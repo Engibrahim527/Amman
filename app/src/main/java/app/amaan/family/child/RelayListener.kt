@@ -28,6 +28,7 @@ class RelayListener(private val ctx: Context, private val scope: CoroutineScope)
                 val parents = Prefs.parents
                 if (parents.isEmpty()) { delay(10_000); continue }
                 val byTopic = parents.associateBy { Relay.topic(it.secret, "cmd") }
+                val parts = Relay.Assembler()
                 val ok = runCatching {
                     // ntfy sends a keep-alive every ~45 s; no data for 2 minutes means the line is dead.
                     Relay.listen(byTopic.keys.toList(), since, readTimeoutMs = 120_000,
@@ -35,7 +36,8 @@ class RelayListener(private val ctx: Context, private val scope: CoroutineScope)
                         since = id
                         sp.edit().putString("since", id).apply()
                         val p = parents.firstOrNull { it.keyId == env.k } ?: return@listen true
-                        launch { answer(p.secret, env) }
+                        val whole = parts.add(env) ?: return@listen true
+                        launch { answer(p.secret, whole) }
                         Prefs.parents.size == parents.size // re-subscribe when a parent is added or removed
                     }
                 }.isSuccess
@@ -48,7 +50,25 @@ class RelayListener(private val ctx: Context, private val scope: CoroutineScope)
     private fun answer(secret: String, env: Relay.Envelope) {
         val plain = runCatching { Relay.open(secret, env.d) }.getOrNull() ?: return
         val out = runCatching { ChildApi.handle(ctx, plain) }.getOrNull() ?: return
-        runCatching { Relay.publish(Relay.topic(secret, "reply"), Relay.Envelope(env.i, d = Relay.seal(secret, out))) }
+        runCatching { Relay.publishAll(Relay.topic(secret, "reply"), Relay.Envelope(env.i, d = Relay.seal(secret, out))) }
+    }
+
+    private var lastPushAt = 0L
+
+    /** Tell the parents about a change that happened on this phone (no request needed). */
+    fun pushStatus() {
+        val now = System.currentTimeMillis()
+        if (now - lastPushAt < 20_000) return
+        lastPushAt = now
+        scope.launch(Dispatchers.IO) {
+            val out = runCatching {
+                Prefs.json.encodeToString(app.amaan.family.core.Resp.serializer(),
+                    app.amaan.family.core.Resp(true, status = ChildCore.status(ctx)))
+            }.getOrNull() ?: return@launch
+            for (p in Prefs.parents) runCatching {
+                Relay.publishAll(Relay.topic(p.secret, "reply"), Relay.Envelope("push", d = Relay.seal(p.secret, out)))
+            }
+        }
     }
 
     fun stop() { job?.cancel(); connected = false }

@@ -79,22 +79,10 @@ object ParentClient {
         throw last ?: IOException("no address")
     }
 
-    private fun relay(child: ChildDevice, plain: String): Resp {
-        val id = Crypto.newId()
-        val env = Relay.Envelope(id, child.keyId, Relay.seal(child.secret, plain))
-        var answer: String? = null
-        var sendError: Throwable? = null
-        // Listen for the answer first, then send the request, so the answer can't be missed.
-        Relay.listen(listOf(Relay.topic(child.secret, "reply")), since = "10s", readTimeoutMs = 20_000, timeoutMs = 20_000,
-            onOpen = {
-                Thread {
-                    runCatching { Relay.publish(Relay.topic(child.secret, "cmd"), env) }.onFailure { sendError = it }
-                }.start()
-            }) { _, e ->
-            if (e.i == id) { answer = e.d; false } else true
-        }
-        val a = answer ?: throw IOException("relay: no answer", sendError)
-        return json.decodeFromString<Resp>(Relay.open(child.secret, a))
+    private suspend fun relay(child: ChildDevice, plain: String): Resp {
+        val env = Relay.Envelope(Crypto.newId(), child.keyId, Relay.seal(child.secret, plain))
+        val answer = RelayHub.request(child, env)
+        return json.decodeFromString<Resp>(Relay.open(child.secret, answer))
     }
 
     private fun req(op: String, cmd: Command? = null) =

@@ -95,6 +95,7 @@ import app.amaan.family.core.LockReason
 import app.amaan.family.core.Prefs
 import app.amaan.family.core.Proto
 import app.amaan.family.parent.Discovery
+import app.amaan.family.parent.RelayHub
 import app.amaan.family.parent.FoundChild
 import app.amaan.family.parent.ParentClient
 import kotlinx.coroutines.delay
@@ -106,6 +107,7 @@ import java.util.Date
 fun ParentRoot(onExit: () -> Unit) {
     var screen by rememberSaveable { mutableStateOf("list") } // "list" | "add" | child id
     val ctx = LocalContext.current
+    LaunchedEffect(Unit) { RelayHub.warmUp() }
     // The child's phone can get a new address from the router (after a restart, for example).
     // Keep looking for it by its id and remember the new address, so it never stays "offline" for that.
     DisposableEffect(Unit) {
@@ -195,6 +197,9 @@ fun ParentHome(onAdd: () -> Unit, onOpen: (String) -> Unit, onExit: () -> Unit) 
 @Composable
 private fun ChildCard(child: ChildDevice, onOpen: (String) -> Unit) {
     var status by remember { mutableStateOf(Prefs.cachedStatus(child.id)) }
+    LaunchedEffect(child.id) {
+        RelayHub.updates.collect { (id, st) -> if (id == child.id) status = st }
+    }
     var offline by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -203,7 +208,7 @@ private fun ChildCard(child: ChildDevice, onOpen: (String) -> Unit) {
             runCatching { ParentClient.status(Prefs.children.first { it.id == child.id }) }
                 .onSuccess { status = it.status; offline = false }
                 .onFailure { offline = true }
-            delay(if (ParentClient.viaRelay[child.id] == true) 30_000 else 10_000)
+            delay(if (ParentClient.viaRelay[child.id] == true) 120_000 else 10_000)
         }
     }
     Card(
@@ -432,8 +437,12 @@ fun ChildControlScreen(initial: ChildDevice, onBack: () -> Unit) {
                 .onFailure { offline = true }
             connecting = false
             // Through the internet relay, refresh less often (it is a free shared service).
-            delay(if (ParentClient.viaRelay[initial.id] == true) 15_000 else 4_000)
+            delay(if (ParentClient.viaRelay[initial.id] == true) 60_000 else 4_000)
         }
+    }
+
+    LaunchedEffect(initial.id) { // live updates pushed by the child's phone
+        RelayHub.updates.collect { (id, st) -> if (id == initial.id) { status = st; offline = false; lastOk = System.currentTimeMillis() } }
     }
 
     fun send(cmd: Command) = scope.launch {
@@ -741,23 +750,38 @@ private fun TimeButton(label: String, minuteOfDay: Int, modifier: Modifier, onPi
 
 @Composable
 private fun AppsDialog(child: ChildDevice, blocked: Set<String>, onDismiss: () -> Unit, onSave: (Set<String>) -> Unit) {
-    var apps by remember { mutableStateOf<List<AppInfo>?>(null) }
+    // Show the list saved last time at once, and refresh it in the background.
+    var apps by remember { mutableStateOf(Prefs.cachedApps(child.id)) }
     var failed by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(true) }
+    var query by remember { mutableStateOf("") }
     val sel = remember { mutableStateListOf<String>().apply { addAll(blocked) } }
     LaunchedEffect(Unit) {
-        runCatching { ParentClient.apps(child) }
-            .onSuccess { apps = it.apps ?: emptyList() }
-            .onFailure { failed = true }
+        repeat(2) { // one quick retry
+            val r = runCatching { ParentClient.apps(child) }
+            r.getOrNull()?.apps?.let { a -> apps = a; Prefs.cacheApps(child.id, a); failed = false; loading = false; return@LaunchedEffect }
+            failed = true
+        }
+        loading = false
     }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.blocked_apps)) },
         text = {
-            val list = apps
+            val all = apps
             when {
-                failed -> Text(stringResource(R.string.failed))
-                list == null -> CircularProgressIndicator()
-                else -> LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                all == null && failed -> Text(stringResource(R.string.failed))
+                all == null -> CircularProgressIndicator()
+                else -> Column {
+                    if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    OutlinedTextField(
+                        value = query, onValueChange = { query = it }, singleLine = true,
+                        placeholder = { Text(stringResource(R.string.search_apps)) },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    )
+                    val list = all.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+                        .sortedWith(compareBy({ it.pkg !in blocked }, { it.name.lowercase() }))
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(list, key = { it.pkg }) { a ->
                         Row(
                             Modifier.fillMaxWidth().clickable { if (a.pkg in sel) sel.remove(a.pkg) else sel.add(a.pkg) },
@@ -768,6 +792,7 @@ private fun AppsDialog(child: ChildDevice, blocked: Set<String>, onDismiss: () -
                             Text(a.name)
                         }
                     }
+                }
                 }
             }
         },

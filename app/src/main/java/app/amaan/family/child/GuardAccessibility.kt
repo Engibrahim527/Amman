@@ -16,12 +16,26 @@ class GuardAccessibility : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         running = true
+        runCatching { GuardService.blockedNow = app.amaan.family.core.Prefs.rules.blockedApps }
         GuardService.start(this)
     }
 
+    private var lastHomeAt = 0L
+
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
-        if (e?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        e ?: return
         val pkg = e.packageName?.toString() ?: return
+        // A blocked app shows anything at all (even when tapped again and again): straight back to Home.
+        if (pkg in GuardService.blockedNow && !GuardService.lockedNow) {
+            val now = System.currentTimeMillis()
+            if (now - lastHomeAt > 300) {
+                lastHomeAt = now
+                performGlobalAction(GLOBAL_ACTION_HOME)
+                GuardService.instance?.blockedToast()
+            }
+            return
+        }
+        if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         if (pkg == "com.android.systemui") return // notification shade, volume panel...
         if (pkg == keyboardPackage()) return // the keyboard popping up is not "another app"
         foreground = pkg

@@ -109,5 +109,10 @@ object Prefs {
 
     fun cacheStatus(id: String, s: ChildStatus) = sp.edit().putString("st_$id", json.encodeToString(s)).apply()
 
+    fun cachedApps(id: String): List<AppInfo>? =
+        sp.getString("apps_$id", null)?.let { runCatching { json.decodeFromString<List<AppInfo>>(it) }.getOrNull() }
+
+    fun cacheApps(id: String, a: List<AppInfo>) = sp.edit().putString("apps_$id", json.encodeToString(a)).apply()
+
     fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 }
